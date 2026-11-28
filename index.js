@@ -1,39 +1,112 @@
 const { createApplication } = require("./lib/application.js");
+const { createAudiodevice } = require("./lib/audiodevice.js");
 const { createAx } = require("./lib/ax.js");
+const { createDialog } = require("./lib/dialog.js");
+const {
+  createDistributedNotifications,
+} = require("./lib/distributednotifications.js");
+const { createFs } = require("./lib/fs.js");
 const { createHotkey } = require("./lib/hotkey.js");
+const { createImage } = require("./lib/image.js");
 const { loadSpoon } = require("./lib/load.js");
+const { createMenubar } = require("./lib/menubar.js");
+const { createNotify } = require("./lib/notify.js");
+const { createPower } = require("./lib/power.js");
+const { createScreen } = require("./lib/screen.js");
 const { strict } = require("./lib/strict.js");
+const { createTask } = require("./lib/task.js");
 const { createTimer } = require("./lib/timer.js");
 const { createUi } = require("./lib/ui.js");
+const { createWifi } = require("./lib/wifi.js");
+const { createWindow } = require("./lib/window.js");
+
+/** Copies controls, keeping getters and setters live. */
+function merge(target, ...sources) {
+  for (const source of sources) {
+    Object.defineProperties(target, Object.getOwnPropertyDescriptors(source));
+  }
+  return target;
+}
 
 /**
  * A fresh strict mock of the Hammerspoon 2 `hs` global, and the test controls.
+ * Also sets the HSImage and HSSize globals.
  */
 function createHs() {
-  const timer = createTimer();
   const application = createApplication();
-  const hotkey = createHotkey();
+  const audiodevice = createAudiodevice();
   const ax = createAx();
+  const dialog = createDialog();
+  const distributed = createDistributedNotifications();
+  const fs = createFs();
+  const hotkey = createHotkey();
+  const image = createImage();
+  const menubar = createMenubar();
+  const notify = createNotify();
+  const power = createPower();
+  const task = createTask();
+  const timer = createTimer();
   const ui = createUi();
-  const ctl = {
-    ...timer.ctl,
-    ...application.ctl,
-    ...hotkey.ctl,
-    ...ax.ctl,
-    ...ui.ctl,
-    accessibility: true,
-  };
+  const wifi = createWifi(() => ctl.ssid);
+  const window = createWindow();
+  Object.assign(globalThis, image.globals);
+
+  const ctl = merge(
+    {
+      accessibility: true,
+      location: true,
+      locationRequests: 0,
+      notificationPermission: true,
+      ssid: null,
+    },
+    ...[
+      application,
+      audiodevice,
+      ax,
+      dialog,
+      distributed,
+      fs,
+      hotkey,
+      image,
+    ].map((m) => m.ctl),
+  );
+  merge(
+    ctl,
+    ...[menubar, notify, power, task, timer, ui, wifi, window].map(
+      (m) => m.ctl,
+    ),
+  );
+
   const modules = {
+    appinfo: application.appinfo,
     application: application.module,
+    audiodevice: audiodevice.module,
     ax: ax.module,
+    distributednotifications: distributed.module,
+    fs: fs.module,
     hotkey: hotkey.module,
-    permissions: { checkAccessibility: () => ctl.accessibility },
+    menubar: menubar.module,
+    notify: notify.module,
+    permissions: {
+      checkAccessibility: () => ctl.accessibility,
+      checkLocation: () => ctl.location,
+      requestLocation: async () => {
+        ctl.locationRequests++;
+        return ctl.location;
+      },
+      requestNotifications: async () => ctl.notificationPermission,
+    },
+    power: power.module,
+    screen: createScreen().module,
+    task: task.module,
     timer: timer.module,
-    ui: ui.ui,
+    ui: { ...ui.ui, ...dialog.module, ...window.module },
     urlevent: ui.urlevent,
+    wifi: wifi.module,
   };
-  for (const [name, module] of Object.entries(modules))
+  for (const [name, module] of Object.entries(modules)) {
     modules[name] = strict(`hs.${name}`, module);
+  }
   return { hs: strict("hs", modules), ctl };
 }
 

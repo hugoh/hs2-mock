@@ -1,0 +1,109 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createHs } = require("..");
+
+test("power events reach listeners until off()", () => {
+  const { hs, ctl } = createHs();
+  let count = 0;
+  const listener = () => count++;
+  hs.power.on("screensDidWake", listener);
+  ctl.power("screensDidWake");
+  hs.power.off("screensDidWake", listener);
+  ctl.power("screensDidWake");
+  assert.equal(count, 1);
+  assert.throws(() => hs.power.on("didNap", listener), /didNap/);
+  assert.throws(() => ctl.power("didNap"), /didNap/);
+});
+
+test("distributed notifications reach listeners until off()", () => {
+  const { hs, ctl } = createHs();
+  const seen = [];
+  const listener = (object) => seen.push(object);
+  hs.distributednotifications.on("com.example.n", listener);
+  ctl.notify("com.example.n");
+  ctl.notify("com.example.other");
+  hs.distributednotifications.off("com.example.n", listener);
+  ctl.notify("com.example.n");
+  assert.deepEqual(seen, [null]);
+});
+
+test("wifi reports ctl.ssid and emits events", () => {
+  const { hs, ctl } = createHs();
+  assert.equal(hs.wifi.currentNetwork(), null);
+  ctl.ssid = "Home";
+  assert.equal(hs.wifi.currentNetwork(), "Home");
+  const seen = [];
+  const listener = (info) => seen.push(info.interface);
+  hs.wifi.on("ssidChange", listener);
+  ctl.wifi("ssidChange");
+  hs.wifi.off("ssidChange", listener);
+  ctl.wifi("ssidChange");
+  assert.deepEqual(seen, ["en0"]);
+  assert.throws(() => hs.wifi.on("nope", listener), /nope/);
+});
+
+test("location permission is granted unless a test revokes it", async () => {
+  const { hs, ctl } = createHs();
+  assert.equal(hs.permissions.checkLocation(), true);
+  ctl.location = false;
+  assert.equal(hs.permissions.checkLocation(), false);
+  assert.equal(await hs.permissions.requestLocation(), false);
+  assert.equal(ctl.locationRequests, 1);
+});
+
+test("a task is recorded when started, and runs until finished", () => {
+  const { hs, ctl } = createHs();
+  const seen = [];
+  const task = hs.task.create(
+    "/bin/echo",
+    ["hi"],
+    (code, reason) => seen.push([code, reason]),
+    null,
+    (stream, data) => seen.push([stream, data]),
+  );
+  assert.deepEqual(ctl.tasks, []);
+  assert.equal(task.start(), task);
+  task.start();
+  assert.equal(ctl.tasks.length, 1);
+  const [record] = ctl.tasks;
+  assert.deepEqual(
+    [record.launchPath, record.args, record.environment, record.task],
+    ["/bin/echo", ["hi"], null, task],
+  );
+  task.closeInput();
+  assert.equal(record.inputClosed, true);
+  task.terminate();
+  assert.deepEqual([record.terminated, task.isRunning], [true, true]);
+  record.finish({ stdout: "hi\n", exitCode: 15, reason: "uncaughtSignal" });
+  record.finish();
+  assert.equal(task.isRunning, false);
+  assert.deepEqual(seen, [
+    ["stdout", "hi\n"],
+    [15, "uncaughtSignal"],
+  ]);
+});
+
+test("a task can end as a launch failure", () => {
+  const { hs, ctl } = createHs();
+  const ended = [];
+  hs.task
+    .create("/nope", [], (...args) => ended.push(args), null, null)
+    .start();
+  ctl.tasks[0].finish({
+    exitCode: -1,
+    reason: "launchFailed",
+    error: "no such file",
+  });
+  assert.deepEqual(ended, [[-1, "launchFailed", "no such file"]]);
+});
+
+test("runAsync() settles when the task is finished", async () => {
+  const { hs, ctl } = createHs();
+  const ok = hs.task.runAsync("/bin/a", ["x"]);
+  const bad = hs.task.runAsync("/bin/b", []);
+  assert.deepEqual(ctl.tasks[0].args, ["x"]);
+  ctl.tasks[0].finish({ stdout: ["o", "ut"] });
+  ctl.tasks[1].finish({ exitCode: 2 });
+  assert.deepEqual(await ok, { exitCode: 0, stdout: "out", stderr: "" });
+  await assert.rejects(bad, { exitCode: 2 });
+});

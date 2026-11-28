@@ -42,3 +42,23 @@ test("every member of a mocked object exists", () => {
   assertDeclared(ctl.window(element), "HSWindow");
   assertDeclared(hs.ui.alert("a"), "HSUIAlert");
 });
+
+test("every member of the system and UI objects exists", () => {
+  const { hs, ctl } = createHs();
+  const window = ctl.window(ctl.element({ role: "AXWindow" }));
+  assertDeclared(window, "HSWindow");
+  assertDeclared(hs.task.create("/bin/true", [], null, null, null), "HSTask");
+  assertDeclared(hs.menubar.create(), "HSMenuBarItem");
+  assertDeclared(hs.ui.dialog("a"), "HSUIDialog");
+  assertDeclared(hs.ui.window({}), "HSUIWindow");
+  assertDeclared(hs.ui.webview(), "UIWebView");
+  assertDeclared(hs.notify.create({ title: "a" }), "HSNotification");
+  assertDeclared(hs.screen.main(), "HSScreen");
+  assertDeclared(hs.application.fromPID(hs.appinfo.pid), "HSApplication");
+  assertDeclared(ctl.addAudioDevice({ name: "a" }), "HSAudioDevice");
+  ctl.images.add("a");
+  assertDeclared(HSImage, "HSImage");
+  assertDeclared(HSImage.fromName("a"), "HSImage");
+  assertDeclared(HSImage.fromSymbol("a"), "HSImage");
+  assertDeclared(new HSSize(1, 1), "HSSize");
+});
