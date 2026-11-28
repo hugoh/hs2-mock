@@ -37,4 +37,8 @@ test("every member of a mocked object exists", () => {
     hs.hotkey.create([], "a", () => {}, null, null),
     "HSHotkey",
   );
+  const element = ctl.element({ role: "AXWindow" });
+  assertDeclared(element, "HSAXElement");
+  assertDeclared(ctl.window(element), "HSWindow");
+  assertDeclared(hs.ui.alert("a"), "HSUIAlert");
 });
