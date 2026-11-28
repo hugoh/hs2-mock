@@ -1,4 +1,5 @@
 const { createApplication } = require("./lib/application.js");
+const { createHotkey } = require("./lib/hotkey.js");
 const { loadSpoon } = require("./lib/load.js");
 const { strict } = require("./lib/strict.js");
 const { createTimer } = require("./lib/timer.js");
@@ -9,13 +10,16 @@ const { createTimer } = require("./lib/timer.js");
 function createHs() {
   const timer = createTimer();
   const application = createApplication();
+  const hotkey = createHotkey();
   const ctl = {
     ...timer.ctl,
     ...application.ctl,
+    ...hotkey.ctl,
     accessibility: true,
   };
   const modules = {
     application: application.module,
+    hotkey: hotkey.module,
     permissions: { checkAccessibility: () => ctl.accessibility },
     timer: timer.module,
   };

@@ -33,4 +33,8 @@ test("every member of a mocked object exists", () => {
     hs.timer.doEvery(1, () => {}),
     "HSTimer",
   );
+  assertDeclared(
+    hs.hotkey.create([], "a", () => {}, null, null),
+    "HSHotkey",
+  );
 });

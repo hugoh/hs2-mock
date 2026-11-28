@@ -122,3 +122,45 @@ test("loadSpoon() loads like hs.spoons.load()", () => {
     fs.rmSync(dir, { recursive: true });
   }
 });
+
+test("frontmost() is the activated app, or null", () => {
+  const { hs, ctl } = createHs();
+  assert.equal(hs.application.frontmost(), null);
+  const app = ctl.addApp({ bundleID: "a" });
+  ctl.activate("a");
+  assert.equal(hs.application.frontmost(), app);
+});
+
+test("activate(null) brings an app without a bundle ID to the front", () => {
+  const { hs, ctl } = createHs();
+  const seen = [];
+  hs.application.on("didActivate", (app) => seen.push(app.bundleID));
+  ctl.activate(null);
+  assert.deepEqual(seen, [null]);
+  assert.equal(hs.application.frontmost().bundleID, null);
+});
+
+test("created hotkeys start disabled and are listed until destroyed", () => {
+  const { hs, ctl } = createHs();
+  const pressed = [];
+  const hotkey = hs.hotkey.create(
+    ["cmd"],
+    "t",
+    () => pressed.push("t"),
+    null,
+    null,
+  );
+  assert.deepEqual(ctl.hotkeys, [hotkey]);
+  assert.deepEqual(
+    [hotkey.mods, hotkey.key, hotkey.isEnabled()],
+    [["cmd"], "t", false],
+  );
+  assert.equal(hotkey.enable(), true);
+  assert.equal(hotkey.isEnabled(), true);
+  hotkey.onPressed();
+  assert.deepEqual(pressed, ["t"]);
+  hotkey.disable();
+  assert.equal(hotkey.isEnabled(), false);
+  hotkey.destroy();
+  assert.deepEqual(ctl.hotkeys, []);
+});
