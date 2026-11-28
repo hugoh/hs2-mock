@@ -82,3 +82,11 @@ test("requestNotifications() resolves with the permission", async () => {
   ctl.notificationPermission = false;
   assert.equal(await hs.permissions.requestNotifications(), false);
 });
+
+test("a null menu bar title becomes the text null, as in HS2", () => {
+  const item = createHs().hs.menubar.create();
+  item.title = null;
+  assert.equal(item.title, "null");
+  item.title = "";
+  assert.equal(item.title, "");
+});
