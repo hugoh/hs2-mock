@@ -18,5 +18,14 @@
   },
   "engines": {
     "node": ">=22"
-  }
+  },
+  "keywords": [
+    "hammerspoon",
+    "hammerspoon2",
+    "spoon",
+    "macos",
+    "mock",
+    "testing",
+    "node-test"
+  ]
 }
