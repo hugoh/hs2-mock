@@ -1,0 +1,124 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { createHs, loadSpoon } = require("..");
+
+test("an unmocked module or member throws", () => {
+  const { hs } = createHs();
+  assert.throws(() => hs.chooser, /hs\.chooser is not mocked/);
+  assert.throws(() => hs.timer.doAt, /hs\.timer\.doAt is not mocked/);
+});
+
+test("tests can add or replace members", () => {
+  const { hs } = createHs();
+  hs.timer.doAt = () => "mine";
+  assert.equal(hs.timer.doAt(), "mine");
+});
+
+test("advance() fires timers in order and moves the clock", async () => {
+  const { hs, ctl } = createHs();
+  const start = hs.timer.secondsSinceEpoch();
+  const fired = [];
+  hs.timer.doEvery(10, () =>
+    fired.push(["every", hs.timer.secondsSinceEpoch() - start]),
+  );
+  hs.timer.doAfter(15, () =>
+    fired.push(["after", hs.timer.secondsSinceEpoch() - start]),
+  );
+  await ctl.advance(25);
+  assert.deepEqual(fired, [
+    ["every", 10],
+    ["after", 15],
+    ["every", 20],
+  ]);
+  assert.equal(hs.timer.secondsSinceEpoch() - start, 25);
+});
+
+test("a stopped timer does not fire", async () => {
+  const { hs, ctl } = createHs();
+  let count = 0;
+  const timer = hs.timer.doEvery(1, () => count++);
+  assert.equal(timer.running(), true);
+  timer.stop();
+  await ctl.advance(5);
+  assert.equal(count, 0);
+  assert.equal(timer.running(), false);
+});
+
+test("advance() settles promises between timers", async () => {
+  const { hs, ctl } = createHs();
+  const seen = [];
+  hs.timer.doAfter(1, () => Promise.resolve().then(() => seen.push("first")));
+  hs.timer.doAfter(2, () => seen.push("second"));
+  await ctl.advance(2);
+  assert.deepEqual(seen, ["first", "second"]);
+});
+
+test("applications are found by bundle ID and can be killed", () => {
+  const { hs, ctl } = createHs();
+  const app = ctl.addApp({ bundleID: "com.example.a" });
+  assert.equal(hs.application.matchingBundleID("com.example.a"), app);
+  assert.equal(hs.application.matchingBundleID("com.example.b"), null);
+  assert.equal(app.isActive, false);
+  assert.deepEqual(app.allWindows, []);
+  assert.equal(app.kill(), true);
+  assert.deepEqual(ctl.killed, ["com.example.a"]);
+  assert.equal(hs.application.matchingBundleID("com.example.a"), null);
+});
+
+test("activate() makes an app active and tells listeners until off()", () => {
+  const { hs, ctl } = createHs();
+  const a = ctl.addApp({ bundleID: "a" });
+  const b = ctl.addApp({ bundleID: "b" });
+  const seen = [];
+  const listener = (app) => seen.push(app.bundleID);
+  hs.application.on("didActivate", listener);
+  ctl.activate("a");
+  ctl.activate("b");
+  assert.deepEqual([a.isActive, b.isActive], [false, true]);
+  hs.application.off("didActivate", listener);
+  ctl.activate("a");
+  assert.deepEqual(seen, ["a", "b"]);
+});
+
+test("accessibility is granted unless a test revokes it", () => {
+  const { hs, ctl } = createHs();
+  assert.equal(hs.permissions.checkAccessibility(), true);
+  ctl.accessibility = false;
+  assert.equal(hs.permissions.checkAccessibility(), false);
+});
+
+test("loadSpoon() loads like hs.spoons.load()", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "spoon-"));
+  fs.mkdirSync(path.join(dir, "lib"));
+  fs.writeFileSync(
+    path.join(dir, "spoon.json"),
+    JSON.stringify({
+      name: "T",
+      author: "a",
+      version: "1.2.3",
+      description: "d",
+    }),
+  );
+  fs.writeFileSync(
+    path.join(dir, "lib", "state.js"),
+    "module.exports = { inits: 0 };",
+  );
+  fs.writeFileSync(
+    path.join(dir, "init.js"),
+    'const state = require("./lib/state.js"); module.exports = { state, init() { state.inits++; this.seen = this.version + hs.timer.secondsSinceEpoch(); } };',
+  );
+  try {
+    const { hs } = createHs();
+    const first = loadSpoon(dir, hs);
+    assert.equal(first.name, "T");
+    assert.match(first.seen, /^1\.2\.3\d+/);
+    const second = loadSpoon(dir, createHs().hs);
+    assert.notEqual(second, first);
+    assert.equal(second.state.inits, 1, "each load starts from fresh modules");
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});

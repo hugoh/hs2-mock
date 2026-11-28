@@ -1,0 +1,22 @@
+{
+  "name": "hs2-mock",
+  "version": "0.0.0",
+  "description": "Strict mock of the Hammerspoon 2 hs global for testing Spoons under node:test",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hugoh/hs2-mock.git"
+  },
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "lib",
+    "types"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
