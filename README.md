@@ -23,22 +23,31 @@ Reading a member the mock lacks throws `hs2-mock: hs.x.y is not mocked`. Tests c
 
 ## Mocked
 
-| Module           | Members                                   |
-| ---------------- | ----------------------------------------- |
-| `hs.application` | `matchingBundleID`, `on`, `off`           |
-| `hs.permissions` | `checkAccessibility`                      |
-| `hs.timer`       | `doAfter`, `doEvery`, `secondsSinceEpoch` |
+| Module           | Members                                      |
+| ---------------- | -------------------------------------------- |
+| `hs.application` | `frontmost`, `matchingBundleID`, `on`, `off` |
+| `hs.ax`          | `applicationElement`, `windowElement`        |
+| `hs.hotkey`      | `bind`, `create`                             |
+| `hs.permissions` | `checkAccessibility`                         |
+| `hs.timer`       | `doAfter`, `doEvery`, `secondsSinceEpoch`    |
+| `hs.ui`          | `alert` (`show`)                             |
+| `hs.urlevent`    | `openURL`                                    |
 
 ## Controls (`ctl`)
 
-| Control                                  | Does                                                              |
-| ---------------------------------------- | ----------------------------------------------------------------- |
-| `advance(seconds)`                       | Moves the clock, firing timers and settling promises between them |
-| `flush()`                                | Settles pending promises                                          |
-| `addApp({ bundleID, name, allWindows })` | Adds a running app and returns it                                 |
-| `activate(bundleID)`                     | Brings an app to the front and emits `didActivate`                |
-| `killed`                                 | Bundle IDs of killed apps                                         |
-| `accessibility`                          | Whether Accessibility permission is granted                       |
+| Control                                   | Does                                                                                   |
+| ----------------------------------------- | -------------------------------------------------------------------------------------- |
+| `advance(seconds)`                        | Moves the clock, firing timers and settling promises between them                      |
+| `flush()`                                 | Settles pending promises                                                               |
+| `addApp({ bundleID, name, allWindows })`  | Adds a running app and returns it                                                      |
+| `activate(bundleID)`                      | Brings an app to the front and emits `didActivate`; `null` for one without a bundle ID |
+| `hotkeys`                                 | Created hotkeys that have not been destroyed                                           |
+| `element({ role, children, attributes })` | An accessibility element                                                               |
+| `window(element)`                         | A window whose element it is, for `addApp`'s `focusedWindow` or `mainWindow`           |
+| `url(text)`                               | A URL attribute value, as `hs.ax` returns it                                           |
+| `alerts`, `openedURLs`                    | What was shown and opened                                                              |
+| `killed`                                  | Bundle IDs of killed apps                                                              |
+| `accessibility`                           | Whether Accessibility permission is granted                                            |
 
 ## Types
 

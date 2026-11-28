@@ -122,3 +122,117 @@ test("loadSpoon() loads like hs.spoons.load()", () => {
     fs.rmSync(dir, { recursive: true });
   }
 });
+
+test("frontmost() is the activated app, or null", () => {
+  const { hs, ctl } = createHs();
+  assert.equal(hs.application.frontmost(), null);
+  const app = ctl.addApp({ bundleID: "a" });
+  ctl.activate("a");
+  assert.equal(hs.application.frontmost(), app);
+});
+
+test("activate(null) brings an app without a bundle ID to the front", () => {
+  const { hs, ctl } = createHs();
+  const seen = [];
+  hs.application.on("didActivate", (app) => seen.push(app.bundleID));
+  ctl.activate(null);
+  assert.deepEqual(seen, [null]);
+  assert.equal(hs.application.frontmost().bundleID, null);
+});
+
+test("created hotkeys start disabled and are listed until destroyed", () => {
+  const { hs, ctl } = createHs();
+  const pressed = [];
+  const hotkey = hs.hotkey.create(
+    ["cmd"],
+    "t",
+    () => pressed.push("t"),
+    null,
+    null,
+  );
+  assert.deepEqual(ctl.hotkeys, [hotkey]);
+  assert.deepEqual(
+    [hotkey.mods, hotkey.key, hotkey.isEnabled()],
+    [["cmd"], "t", false],
+  );
+  assert.equal(hotkey.enable(), true);
+  assert.equal(hotkey.isEnabled(), true);
+  hotkey.onPressed();
+  assert.deepEqual(pressed, ["t"]);
+  hotkey.disable();
+  assert.equal(hotkey.isEnabled(), false);
+  hotkey.destroy();
+  assert.deepEqual(ctl.hotkeys, []);
+});
+
+test("accessibility elements form a tree and record attributes set on them", () => {
+  const { hs, ctl } = createHs();
+  const leaf = ctl.element({
+    role: "AXWebArea",
+    attributes: { AXTitle: "Hi" },
+  });
+  const window = ctl.window(
+    ctl.element({ role: "AXWindow", children: [leaf] }),
+  );
+  const app = ctl.addApp({ bundleID: "a", focusedWindow: window });
+  const root = hs.ax.windowElement(app.focusedWindow);
+  assert.equal(root.role, "AXWindow");
+  assert.equal(root.children()[0].attributeValue("AXTitle"), "Hi");
+  assert.equal(leaf.attributeValue("AXURL"), null);
+  assert.equal(app.mainWindow, null);
+  assert.equal(
+    hs.ax
+      .applicationElement(app)
+      .setAttributeValue("AXManualAccessibility", true),
+    true,
+  );
+  assert.equal(app.axElement().attributeValue("AXManualAccessibility"), true);
+});
+
+test("url() behaves like the NSURL that hs.ax returns", () => {
+  const url = createHs().ctl.url("https://example.com/a");
+  assert.equal(String(url), "[object NSURL]");
+  assert.equal(require("node:util").inspect(url), "https://example.com/a");
+});
+
+test("opened URLs and shown alerts are recorded", () => {
+  const { hs, ctl } = createHs();
+  assert.equal(hs.urlevent.openURL("todoist://x"), true);
+  hs.ui.alert("built but not shown");
+  hs.ui.alert("hello").show();
+  assert.deepEqual(ctl.openedURLs, ["todoist://x"]);
+  assert.deepEqual(ctl.alerts, ["hello"]);
+});
+
+test("bind() creates an enabled hotkey", () => {
+  const { hs, ctl } = createHs();
+  const hotkey = hs.hotkey.bind(["cmd"], "t", () => {}, null, null);
+  assert.equal(hotkey.isEnabled(), true);
+  assert.deepEqual(ctl.hotkeys, [hotkey]);
+});
+
+test("loadSpoon() makes bindHotkeys() from a spoon's bindings", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "spoon-"));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  fs.writeFileSync(
+    path.join(dir, "spoon.json"),
+    JSON.stringify({ name: "T", author: "a", version: "1", description: "d" }),
+  );
+  fs.writeFileSync(
+    path.join(dir, "init.js"),
+    "const T = { count: 0, bindings: { go: () => T.count++ } }; module.exports = T;",
+  );
+  const { hs, ctl } = createHs();
+  const spoon = loadSpoon(dir, hs);
+  assert.equal(spoon.bindHotkeys({ go: [["cmd"], "g"] }), spoon);
+  ctl.hotkeys[0].onPressed();
+  assert.equal(spoon.count, 1);
+  spoon.bindHotkeys({ go: { mods: ["alt"], key: "h" } });
+  assert.deepEqual(
+    ctl.hotkeys.map((h) => [h.mods, h.key]),
+    [[["alt"], "h"]],
+  );
+  spoon.unbindHotkeys();
+  assert.deepEqual(ctl.hotkeys, []);
+  assert.throws(() => spoon.bindHotkeys({ nope: [["cmd"], "g"] }), /nope/);
+});
