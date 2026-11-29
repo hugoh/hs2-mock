@@ -13,7 +13,12 @@ tombi = "1.11.3"
 node = "26.13.1"
 
 [tasks.test]
-run = "node --test"
+run = """
+set -eu
+npm ci --silent
+npx --no tsc
+node --test
+"""
 description = "Run the mock's tests"
 
 [tasks.vendor]

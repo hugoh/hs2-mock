@@ -10,7 +10,7 @@ exclude = List("types/hammerspoon.d.ts")
 local linters = new Mapping<String, Step> {
     ...Base.base
     ["tests"] {
-        check = "node --test"
+        check = "mise run test"
         profiles = List("ci")
     }
 }
