@@ -1,12 +1,16 @@
 const { createApplication } = require("./lib/application.js");
 const { createAudiodevice } = require("./lib/audiodevice.js");
 const { createAx } = require("./lib/ax.js");
+const { createBluetooth } = require("./lib/bluetooth.js");
+const { createChooser } = require("./lib/chooser.js");
 const { createDialog } = require("./lib/dialog.js");
 const {
   createDistributedNotifications,
 } = require("./lib/distributednotifications.js");
+const { createEventtap } = require("./lib/eventtap.js");
 const { createFs } = require("./lib/fs.js");
 const { createHotkey } = require("./lib/hotkey.js");
+const { createHttp } = require("./lib/http.js");
 const { createImage } = require("./lib/image.js");
 const { loadSpoon } = require("./lib/load.js");
 const { createMenubar } = require("./lib/menubar.js");
@@ -17,6 +21,7 @@ const { strict } = require("./lib/strict.js");
 const { createTask } = require("./lib/task.js");
 const { createTimer } = require("./lib/timer.js");
 const { createUi } = require("./lib/ui.js");
+const { createUserdefaults } = require("./lib/userdefaults.js");
 const { createWifi } = require("./lib/wifi.js");
 const { createWindow } = require("./lib/window.js");
 
@@ -49,11 +54,17 @@ function createHs() {
   const ui = createUi();
   const wifi = createWifi(() => ctl.ssid);
   const window = createWindow();
+  const bluetooth = createBluetooth(timer.module);
+  const chooser = createChooser();
+  const eventtap = createEventtap();
+  const http = createHttp();
+  const userdefaults = createUserdefaults();
   Object.assign(globalThis, image.globals);
 
   const ctl = merge(
     {
       accessibility: true,
+      bluetoothPermission: true,
       location: true,
       locationRequests: 0,
       notificationPermission: true,
@@ -77,17 +88,29 @@ function createHs() {
     ),
   );
 
+  merge(
+    ctl,
+    ...[bluetooth, chooser, eventtap, http, userdefaults].map((m) => m.ctl),
+  );
+
   const modules = {
     appinfo: application.appinfo,
     application: application.module,
     audiodevice: audiodevice.module,
     ax: ax.module,
+    bluetooth: bluetooth.module,
+    chooser: chooser.module,
     distributednotifications: distributed.module,
+    eventtap: eventtap.eventtap,
     fs: fs.module,
     hotkey: hotkey.module,
+    http: http.module,
     menubar: menubar.module,
+    mouse: eventtap.mouse,
     notify: notify.module,
     permissions: {
+      checkBluetooth: () => ctl.bluetoothPermission,
+      requestBluetooth: async () => ctl.bluetoothPermission,
       checkAccessibility: () => ctl.accessibility,
       checkLocation: () => ctl.location,
       requestLocation: async () => {
@@ -102,6 +125,7 @@ function createHs() {
     timer: timer.module,
     ui: { ...ui.ui, ...dialog.module, ...window.module },
     urlevent: ui.urlevent,
+    userdefaults: userdefaults.module,
     wifi: wifi.module,
   };
   for (const [name, module] of Object.entries(modules)) {

@@ -7,7 +7,7 @@ const { createHs, loadSpoon } = require("..");
 
 test("an unmocked module or member throws", () => {
   const { hs } = createHs();
-  assert.throws(() => hs.chooser, /hs\.chooser is not mocked/);
+  assert.throws(() => hs.canvas, /hs\.canvas is not mocked/);
   assert.throws(() => hs.timer.doAt, /hs\.timer\.doAt is not mocked/);
 });
 
