@@ -173,6 +173,12 @@ export interface Controls {
   advance(seconds: number): Promise<void>;
   /** Settles pending promises. */
   flush(): Promise<void>;
+  /**
+   * Errors thrown by timer callbacks. As in Hammerspoon 2 they do not reach
+   * `advance()`; a repeating timer stops after one unless made with
+   * `continueOnError`.
+   */
+  timerErrors: unknown[];
 
   /** Adds a running app, without an event, and returns it. */
   addApp(options: AppOptions): Mocked;
@@ -180,7 +186,10 @@ export interface Controls {
   launch(options: AppOptions): Mocked;
   /** Ends a running app and emits `didTerminate`. */
   quit(bundleID: string): void;
-  /** Brings an app to the front, adding it if needed, and emits `didActivate`. */
+  /**
+   * Brings an app to the front, adding it if needed, and emits `didDeactivate`
+   * for the app it replaces, then `didActivate`.
+   */
   activate(bundleID: string | null): void;
   /** Each time an app was activated. */
   activations: { bundleID: string | null; allWindows: boolean }[];

@@ -236,3 +236,80 @@ test("loadSpoon() makes bindHotkeys() from a spoon's bindings", (t) => {
   assert.deepEqual(ctl.hotkeys, []);
   assert.throws(() => spoon.bindHotkeys({ nope: [["cmd"], "g"] }), /nope/);
 });
+
+test("activating an app emits didDeactivate for the one it replaces", () => {
+  const { hs, ctl } = createHs();
+  const events = [];
+  for (const event of ["didActivate", "didDeactivate"])
+    hs.application.on(event, (app) => events.push([event, app.bundleID]));
+  ctl.activate("a");
+  ctl.activate("b");
+  ctl.activate("b");
+  assert.deepEqual(events, [
+    ["didActivate", "a"],
+    ["didDeactivate", "a"],
+    ["didActivate", "b"],
+    ["didActivate", "b"],
+  ]);
+});
+
+test("hs.timer.create() makes a repeating timer that waits for start()", async () => {
+  const { hs, ctl } = createHs();
+  let count = 0;
+  const timer = hs.timer.create(2, () => count++);
+  assert.equal(timer.running(), false);
+  assert.equal(timer.repeats, true);
+  await ctl.advance(10);
+  assert.equal(count, 0);
+  assert.equal(timer.start(), timer);
+  await ctl.advance(6);
+  assert.equal(count, 3);
+});
+
+test("a repeating timer stops for good when its callback throws", async () => {
+  const { hs, ctl } = createHs();
+  let count = 0;
+  const timer = hs.timer.doEvery(1, () => {
+    count++;
+    throw new Error("boom");
+  });
+  await ctl.advance(5);
+  assert.equal(count, 1);
+  assert.equal(timer.running(), false);
+  assert.deepEqual(
+    ctl.timerErrors.map((e) => e.message),
+    ["boom"],
+  );
+});
+
+test("continueOnError keeps a repeating timer going after a throw", async () => {
+  const { hs, ctl } = createHs();
+  let count = 0;
+  hs.timer
+    .create(
+      1,
+      () => {
+        count++;
+        throw new Error("boom");
+      },
+      true,
+    )
+    .start();
+  await ctl.advance(3);
+  assert.equal(count, 3);
+  assert.equal(ctl.timerErrors.length, 3);
+});
+
+test("a one-shot timer that throws does not break advance()", async () => {
+  const { hs, ctl } = createHs();
+  let later = false;
+  hs.timer.doAfter(1, () => {
+    throw new Error("boom");
+  });
+  hs.timer.doAfter(2, () => {
+    later = true;
+  });
+  await ctl.advance(3);
+  assert.equal(later, true);
+  assert.equal(ctl.timerErrors.length, 1);
+});
