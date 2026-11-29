@@ -62,3 +62,16 @@ test("every member of the system and UI objects exists", () => {
   assertDeclared(HSImage.fromSymbol("a"), "HSImage");
   assertDeclared(new HSSize(1, 1), "HSSize");
 });
+
+test("every member of the Bluetooth, chooser and network objects exists", () => {
+  const { hs, ctl } = createHs();
+  let peripheral;
+  hs.bluetooth.on("discovered", (p) => (peripheral = p));
+  hs.bluetooth.scan();
+  ctl.discover({ identifier: "a", rssi: -1 });
+  hs.bluetooth.stopScan();
+  assertDeclared(peripheral, "HSBluetoothPeripheral");
+  assertDeclared(hs.chooser.create(), "HSChooser");
+  assertDeclared(hs.http.openWebSocket("ws://a"), "HSWebSocket");
+  assertDeclared(HSImage.fromAppBundle("a"), "HSImage");
+});
