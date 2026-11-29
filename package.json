@@ -8,8 +8,10 @@
     "url": "git+https://github.com/hugoh/hs2-mock.git"
   },
   "main": "index.js",
+  "types": "index.d.ts",
   "files": [
     "index.js",
+    "index.d.ts",
     "lib",
     "types"
   ],
@@ -27,5 +29,8 @@
     "mock",
     "testing",
     "node-test"
-  ]
+  ],
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
 }

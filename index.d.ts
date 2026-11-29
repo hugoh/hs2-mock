@@ -1,0 +1,309 @@
+// Types of the mock and its test controls. The `hs` it mocks is typed by
+// types/hammerspoon.d.ts.
+
+// Hammerspoon objects and the mock's stand-ins for them. Left open, so tests can
+// replace anything, and so these types need no other declarations.
+// biome-ignore lint/suspicious/noExplicitAny: see above
+type Mocked = any;
+
+export interface AppOptions {
+  bundleID: string | null;
+  /** Defaults to the bundle ID. */
+  name?: string;
+  allWindows?: Mocked[];
+  focusedWindow?: Mocked;
+  mainWindow?: Mocked;
+  /** The app's accessibility tree, from `ctl.element()`. */
+  axElement?: Mocked;
+}
+
+export interface ElementOptions {
+  role: string;
+  title?: string | null;
+  elementDescription?: string | null;
+  position?: { x: number; y: number } | null;
+  size?: { w: number; h: number } | null;
+  children?: Mocked[];
+  /** What `attributeValue()` returns, by attribute name. */
+  attributes?: Record<string, unknown>;
+}
+
+export interface AudioDeviceOptions {
+  name: string;
+  /** Defaults to the name. */
+  uid?: string;
+  input?: boolean;
+  /** Defaults to the opposite of `input`. */
+  output?: boolean;
+  volume?: number;
+  muted?: boolean;
+  isInUse?: boolean;
+}
+
+export interface TaskResult {
+  /** One chunk, or several, passed to the output callback in turn. */
+  stdout?: string | string[];
+  exitCode?: number;
+  reason?: string;
+  error?: string;
+}
+
+export interface Task {
+  launchPath: string;
+  args: string[];
+  environment: Record<string, string> | null;
+  inputClosed: boolean;
+  terminated: boolean;
+  readonly running: boolean;
+  /** The HSTask, when made with `hs.task.create()`. */
+  task?: Mocked;
+  /** Ends the task, calling its output and termination callbacks. */
+  finish(result?: TaskResult): void;
+}
+
+export interface Hotkey {
+  mods: string[];
+  key: string;
+  onPressed: () => void;
+  isEnabled(): boolean;
+  enable(): boolean;
+  disable(): void;
+  destroy(): void;
+}
+
+export interface MenubarItem {
+  /** The HSMenuBarItem, for its `title`. */
+  item: Mocked;
+  icon: Mocked;
+  tooltip: string | null;
+  /** What `setMenu()` was given: an array, or a function returning one. */
+  menu: Mocked;
+  destroyed: boolean;
+  /** Calls the click callback; throws if none is set. */
+  click(button?: string): void;
+}
+
+export interface Notification {
+  title: string;
+  body: string;
+  /** Clicks a notification made with `show()`. */
+  click?(): void;
+  /** What a notification made with `create()` was given. */
+  options?: Mocked;
+}
+
+export interface Dialog {
+  message: string;
+  informativeText: string | null;
+  buttons: string[];
+  style: string;
+  open: boolean;
+  /** Presses a button of an open dialog. */
+  press(label: string): void;
+}
+
+export interface Window {
+  rect: Mocked;
+  title: string;
+  /** The web view's HTML, and `post()` to send what its page would. */
+  view: { html: string | null; post(name: string, body: unknown): void } | null;
+  shown: boolean;
+  shows: number;
+  destroyed: boolean;
+  /** Closes the window as the user would. */
+  userClose(): void;
+}
+
+export interface Alert {
+  message: string;
+  duration: number;
+  closed: boolean;
+}
+
+export interface Chooser {
+  /** The HSChooser. */
+  chooser: Mocked;
+  choices: Mocked[];
+  readonly visible: boolean;
+  /** Selects the choice with this text: the chooser hides, then `onSelect`. */
+  choose(text: string): void;
+  /** Dismisses it as Escape does: `onSelect(null)`. */
+  dismiss(): void;
+}
+
+export interface Scan {
+  seconds: number;
+  allowDuplicates: boolean;
+  done: boolean;
+}
+
+export interface Advertisement {
+  identifier: string;
+  name?: string | null;
+  /** Defaults to the name. */
+  localName?: string | null;
+  /** 127 means no reading, which keeps the last one. */
+  rssi: number;
+}
+
+export interface Keystroke {
+  mods: string[];
+  key: string | number;
+  app: Mocked;
+}
+
+export interface WebSocket {
+  url: string;
+  /** Messages sent while open. */
+  sent: string[];
+  destroyed: boolean;
+  readonly readyState: number;
+  /** The connection succeeds. */
+  open(): void;
+  /** The server sends a message. */
+  message(text: string): void;
+  /** The server closes an open connection. */
+  remoteClose(code?: number, reason?: string): void;
+  /** The connection fails, as when it is refused. */
+  error(text: string): void;
+}
+
+export interface Controls {
+  /** Moves the clock, firing timers and settling promises between them. */
+  advance(seconds: number): Promise<void>;
+  /** Settles pending promises. */
+  flush(): Promise<void>;
+
+  /** Adds a running app, without an event, and returns it. */
+  addApp(options: AppOptions): Mocked;
+  /** Adds an app and emits `didLaunch`. */
+  launch(options: AppOptions): Mocked;
+  /** Ends a running app and emits `didTerminate`. */
+  quit(bundleID: string): void;
+  /** Brings an app to the front, adding it if needed, and emits `didActivate`. */
+  activate(bundleID: string | null): void;
+  /** Each time an app was activated. */
+  activations: { bundleID: string | null; allWindows: boolean }[];
+  /** Bundle IDs of the apps killed. */
+  killed: (string | null)[];
+  /** Bundle IDs passed to `hs.application.launchOrFocus()`. */
+  launched: string[];
+  /** Times Hammerspoon asked to be frontmost. */
+  readonly frontmostRequests: number;
+
+  /** An accessibility element. */
+  element(options: ElementOptions): Mocked;
+  /** A window whose accessibility element this is. */
+  window(
+    element: Mocked,
+    options?: { id?: number; isStandard?: boolean },
+  ): Mocked;
+  /** A URL attribute value, as `hs.ax` returns it. */
+  url(text: string): Mocked;
+  /** Windows raised. */
+  raised: Mocked[];
+
+  /** Adds an audio device, emitting `dev+`, and returns it. */
+  addAudioDevice(options: AudioDeviceOptions): Mocked;
+  /** Removes a device, emitting `dev-`. */
+  removeAudioDevice(device: Mocked): void;
+  /** Sets the default device and emits `dOut` or `dIn`. */
+  setDefaultAudioDevice(direction: "output" | "input", device: Mocked): void;
+  /** Changes a device, emitting its event for `volume` or `muted`. */
+  updateAudioDevice(device: Mocked, changes: Record<string, unknown>): void;
+  /** Number of audio listeners registered. */
+  audioListeners(): number;
+
+  /** BLE scans started. */
+  scans: Scan[];
+  /** An advertisement. Returns false when no scan was there to hear it. */
+  discover(advertisement: Advertisement): boolean;
+  /** Turns Bluetooth on or off; off fails the running scan and later ones. */
+  setBluetooth(on: boolean): void;
+
+  /** Choosers created. */
+  choosers: Chooser[];
+  /** Dialogs created. */
+  dialogs: Dialog[];
+  /** Windows created with `hs.ui.window()`. */
+  windows: Window[];
+  /** Messages of the alerts shown. */
+  alerts: string[];
+  /** The alerts shown, with their duration and whether they were closed. */
+  shownAlerts: Alert[];
+  /** Menu bar items created, destroyed ones included. */
+  menubarItems: MenubarItem[];
+  /** Notifications shown. */
+  notifications: Notification[];
+  /** Add the names `HSImage.fromName()` can load. */
+  images: Set<string>;
+  /** Add the apps `HSImage.fromAppBundle()` cannot load. */
+  missingIcons: Set<string>;
+
+  /** Created hotkeys that have not been destroyed. */
+  hotkeys: Hotkey[];
+  /** Keystrokes `hs.eventtap` sent. */
+  keystrokes: Keystroke[];
+  /** Clicks `hs.eventtap` made. */
+  clicks: { x: number; y: number }[];
+  /** Where the mouse is. */
+  mouse: { x: number; y: number };
+  /** Runs as each keystroke is sent. */
+  respondToKeystrokes(handler: (keystroke: Keystroke) => void): void;
+  /** Runs as each click is made. */
+  respondToClicks(handler: (point: { x: number; y: number }) => void): void;
+
+  /** Tasks started. Nothing runs until the test ends one. */
+  tasks: Task[];
+  /** Answers each task as it starts; return `undefined` to leave it running. */
+  respondToTasks(handler: (task: Task) => TaskResult | undefined): void;
+  /** Websockets opened. */
+  websockets: WebSocket[];
+  /** URLs passed to `hs.urlevent.openURL()`. */
+  openedURLs: string[];
+
+  /** The in-memory file system: contents by path. */
+  files: Map<string, string>;
+  /** Directories made. */
+  dirs: string[];
+  /** What `hs.fs.homeDirectory()` returns. */
+  home: string;
+  /** Makes `hs.fs.write()` fail. */
+  writeFails: boolean;
+  /** What `hs.userdefaults` holds. */
+  defaults: Map<string, unknown>;
+
+  /** Emits an `hs.power` event. */
+  power(event: string): void;
+  /** Times the screen was locked. */
+  readonly locks: number;
+  /** Emits a distributed notification. */
+  notify(name: string, object?: unknown, userInfo?: object): void;
+  /** The current Wi-Fi network. */
+  ssid: string | null;
+  /** Emits an `hs.wifi` event. */
+  wifi(event: string): void;
+
+  /** Whether Accessibility is granted. */
+  accessibility: boolean;
+  /** Whether Bluetooth access is granted. */
+  bluetoothPermission: boolean;
+  /** Whether Location is granted. */
+  location: boolean;
+  /** How often Location permission was requested. */
+  locationRequests: number;
+  /** Whether notifications are allowed. */
+  notificationPermission: boolean;
+}
+
+/**
+ * A fresh strict mock of the Hammerspoon 2 `hs` global, and the test controls.
+ * Also sets the HSImage and HSSize globals.
+ */
+export function createHs(): { hs: Mocked; ctl: Controls };
+
+/**
+ * Loads a spoon the way `hs.spoons.load()` does, installing `hs` as the global.
+ * @param dir the spoon's directory
+ */
+export function loadSpoon(dir: string, hs: Mocked): Mocked;
