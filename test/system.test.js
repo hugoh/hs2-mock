@@ -107,3 +107,28 @@ test("runAsync() settles when the task is finished", async () => {
   assert.deepEqual(await ok, { exitCode: 0, stdout: "out", stderr: "" });
   await assert.rejects(bad, { exitCode: 2 });
 });
+
+test("hostinfo reports ctl.interfaceStyle and emits its changes", () => {
+  const { hs, ctl } = createHs();
+  assert.equal(hs.hostinfo.interfaceStyle(), "light");
+  const seen = [];
+  const listener = (style) => seen.push(style);
+  hs.hostinfo.on("interfaceStyle", listener);
+  ctl.setInterfaceStyle("dark");
+  assert.equal(hs.hostinfo.interfaceStyle(), "dark");
+  hs.hostinfo.off("interfaceStyle", listener);
+  ctl.setInterfaceStyle("light");
+  assert.deepEqual(seen, ["dark"]);
+  assert.throws(() => hs.hostinfo.on("nope", listener), /nope/);
+});
+
+test("waitUntilExit() is recorded, and calls nothing back", () => {
+  const { hs, ctl } = createHs();
+  const exits = [];
+  const task = hs.task.create("/bin/true", [], (code) => exits.push(code));
+  task.start();
+  assert.equal(ctl.tasks[0].waited, false);
+  task.waitUntilExit();
+  assert.equal(ctl.tasks[0].waited, true);
+  assert.deepEqual(exits, []);
+});

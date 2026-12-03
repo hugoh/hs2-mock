@@ -9,6 +9,7 @@ const {
 } = require("./lib/distributednotifications.js");
 const { createEventtap } = require("./lib/eventtap.js");
 const { createFs } = require("./lib/fs.js");
+const { createHostinfo } = require("./lib/hostinfo.js");
 const { createHotkey } = require("./lib/hotkey.js");
 const { createHttp } = require("./lib/http.js");
 const { createImage } = require("./lib/image.js");
@@ -44,6 +45,7 @@ function createHs() {
   const dialog = createDialog();
   const distributed = createDistributedNotifications();
   const fs = createFs();
+  const hostinfo = createHostinfo();
   const hotkey = createHotkey();
   const image = createImage();
   const menubar = createMenubar();
@@ -90,7 +92,9 @@ function createHs() {
 
   merge(
     ctl,
-    ...[bluetooth, chooser, eventtap, http, userdefaults].map((m) => m.ctl),
+    ...[bluetooth, chooser, eventtap, hostinfo, http, userdefaults].map(
+      (m) => m.ctl,
+    ),
   );
 
   const modules = {
@@ -103,6 +107,7 @@ function createHs() {
     distributednotifications: distributed.module,
     eventtap: eventtap.eventtap,
     fs: fs.module,
+    hostinfo: hostinfo.module,
     hotkey: hotkey.module,
     http: http.module,
     menubar: menubar.module,
