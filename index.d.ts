@@ -54,6 +54,8 @@ export interface Task {
   environment: Record<string, string> | null;
   inputClosed: boolean;
   terminated: boolean;
+  /** Whether `waitUntilExit()` was called; it ends nothing and calls nothing back. */
+  waited: boolean;
   readonly running: boolean;
   /** The HSTask, when made with `hs.task.create()`. */
   task?: Mocked;
@@ -290,6 +292,8 @@ export interface Controls {
   notify(name: string, object?: unknown, userInfo?: object): void;
   /** The current Wi-Fi network. */
   ssid: string | null;
+  /** Changes what `hs.hostinfo.interfaceStyle()` returns, and emits the event. */
+  setInterfaceStyle(style: "light" | "dark"): void;
   /** Emits an `hs.wifi` event. */
   wifi(event: string): void;
 

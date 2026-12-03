@@ -34,6 +34,7 @@ Reading a member the mock lacks throws `hs2-mock: hs.x.y is not mocked`. Tests c
 | `hs.distributednotifications` | `on`, `off`                                                                                                            |
 | `hs.eventtap`                 | `keyStroke`, `leftClick`                                                                                               |
 | `hs.fs` (in memory)           | `exists`, `homeDirectory`, `mkdir`, `read`, `urlFromPath`, `write`                                                     |
+| `hs.hostinfo`                 | `interfaceStyle`, `on`, `off`                                                                                          |
 | `hs.hotkey`                   | `bind`, `create`                                                                                                       |
 | `hs.http`                     | `openWebSocket`                                                                                                        |
 | `hs.menubar`                  | `create` (`title`, `setIcon`, `setTooltip`, `setClickCallback`, `setMenu`, `destroy`)                                  |
