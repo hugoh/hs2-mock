@@ -83,6 +83,8 @@ export interface MenubarItem {
   /** What `setMenu()` was given: an array, or a function returning one. */
   menu: Mocked;
   destroyed: boolean;
+  /** Whether the item is shown: `create(true)` and `hide()` clear it, `show()` sets it. */
+  visible: boolean;
   /** Calls the click callback; throws if none is set. */
   click(button?: string): void;
 }
