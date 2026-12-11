@@ -8,6 +8,8 @@ type Mocked = any;
 
 export interface AppOptions {
   bundleID: string | null;
+  /** Defaults to a number of its own. */
+  pid?: number;
   /** Defaults to the bundle ID. */
   name?: string;
   allWindows?: Mocked[];
@@ -286,6 +288,11 @@ export interface Controls {
 
   /** Emits an `hs.power` event. */
   power(event: string): void;
+  /**
+   * What `hs.power.currentAssertions()` returns: the power assertions held,
+   * by process.
+   */
+  assertions: { pid: number; name?: string; type?: string }[];
   /** Times the screen was locked. */
   readonly locks: number;
   /** Emits a distributed notification. */

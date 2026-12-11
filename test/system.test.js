@@ -132,3 +132,26 @@ test("waitUntilExit() is recorded, and calls nothing back", () => {
   assert.equal(ctl.tasks[0].waited, true);
   assert.deepEqual(exits, []);
 });
+
+test("hs.power.currentAssertions() returns ctl.assertions", () => {
+  const { hs, ctl } = createHs();
+  assert.deepEqual(hs.power.currentAssertions(), []);
+  ctl.assertions.push({ pid: 7, name: "Playing audio" });
+  assert.deepEqual(hs.power.currentAssertions(), [
+    { pid: 7, name: "Playing audio" },
+  ]);
+  ctl.assertions = [];
+  assert.deepEqual(hs.power.currentAssertions(), []);
+});
+
+test("an app has a pid, its own by default, or the one given", () => {
+  const { hs, ctl } = createHs();
+  const first = ctl.addApp({ bundleID: "a" });
+  const second = ctl.addApp({ bundleID: "b" });
+  const given = ctl.addApp({ bundleID: "c", pid: 99 });
+  assert.equal(typeof first.pid, "number");
+  assert.notEqual(first.pid, second.pid);
+  assert.equal(given.pid, 99);
+  assert.equal(hs.application.fromPID(99), given);
+  assert.equal(hs.application.fromPID(first.pid), first);
+});
