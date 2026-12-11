@@ -41,7 +41,7 @@ Reading a member the mock lacks throws `hs2-mock: hs.x.y is not mocked`. Tests c
 | `hs.mouse`                    | `absolutePosition`, `setAbsolutePosition`                                                                              |
 | `hs.notify`                   | `show`, `create` (`send`)                                                                                              |
 | `hs.permissions`              | `checkAccessibility`, `checkBluetooth`, `requestBluetooth`, `checkLocation`, `requestLocation`, `requestNotifications` |
-| `hs.power`                    | `lockScreen`, `on`, `off`                                                                                              |
+| `hs.power`                    | `currentAssertions`, `lockScreen`, `on`, `off`                                                                         |
 | `hs.screen`                   | `main`                                                                                                                 |
 | `hs.task`                     | `create`, `runAsync`                                                                                                   |
 | `hs.timer`                    | `absoluteTime`, `create`, `doAfter`, `doEvery`, `secondsSinceEpoch`                                                    |
