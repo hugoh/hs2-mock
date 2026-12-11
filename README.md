@@ -37,7 +37,7 @@ Reading a member the mock lacks throws `hs2-mock: hs.x.y is not mocked`. Tests c
 | `hs.hostinfo`                 | `interfaceStyle`, `on`, `off`                                                                                          |
 | `hs.hotkey`                   | `bind`, `create`                                                                                                       |
 | `hs.http`                     | `openWebSocket`                                                                                                        |
-| `hs.menubar`                  | `create` (`title`, `setIcon`, `setTooltip`, `setClickCallback`, `setMenu`, `destroy`)                                  |
+| `hs.menubar`                  | `create` (`title`, `setIcon`, `setTooltip`, `setClickCallback`, `setMenu`, `hide`, `show`, `isVisible`, `destroy`)     |
 | `hs.mouse`                    | `absolutePosition`, `setAbsolutePosition`                                                                              |
 | `hs.notify`                   | `show`, `create` (`send`)                                                                                              |
 | `hs.permissions`              | `checkAccessibility`, `checkBluetooth`, `requestBluetooth`, `checkLocation`, `requestLocation`, `requestNotifications` |

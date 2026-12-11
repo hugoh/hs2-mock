@@ -90,3 +90,19 @@ test("a null menu bar title becomes the text null, as in HS2", () => {
   item.title = "";
   assert.equal(item.title, "");
 });
+
+test("menu bar items can be created hidden, hidden and shown", () => {
+  const { hs, ctl } = createHs();
+  const shown = hs.menubar.create();
+  const hidden = hs.menubar.create(true);
+  const [first, second] = ctl.menubarItems;
+  assert.equal(shown.isVisible(), true);
+  assert.equal(first.visible, true);
+  assert.equal(hidden.isVisible(), false);
+  assert.equal(second.visible, false);
+  hidden.show();
+  assert.equal(second.visible, true);
+  shown.hide();
+  assert.equal(shown.isVisible(), false);
+  assert.equal(first.visible, false);
+});
