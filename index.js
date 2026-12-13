@@ -66,6 +66,8 @@ function createHs() {
   const ctl = merge(
     {
       accessibility: true,
+      eventPosting: true,
+      eventPostingRequests: 0,
       bluetoothPermission: true,
       location: true,
       locationRequests: 0,
@@ -117,6 +119,10 @@ function createHs() {
       checkBluetooth: () => ctl.bluetoothPermission,
       requestBluetooth: async () => ctl.bluetoothPermission,
       checkAccessibility: () => ctl.accessibility,
+      checkEventPosting: () => ctl.eventPosting,
+      requestEventPosting: () => {
+        ctl.eventPostingRequests++;
+      },
       checkLocation: () => ctl.location,
       requestLocation: async () => {
         ctl.locationRequests++;

@@ -40,7 +40,7 @@ Reading a member the mock lacks throws `hs2-mock: hs.x.y is not mocked`. Tests c
 | `hs.menubar`                  | `create` (`title`, `setIcon`, `setTooltip`, `setClickCallback`, `setMenu`, `hide`, `show`, `isVisible`, `destroy`)     |
 | `hs.mouse`                    | `absolutePosition`, `setAbsolutePosition`                                                                              |
 | `hs.notify`                   | `show`, `create` (`send`)                                                                                              |
-| `hs.permissions`              | `checkAccessibility`, `checkBluetooth`, `requestBluetooth`, `checkLocation`, `requestLocation`, `requestNotifications` |
+| `hs.permissions`              | `checkAccessibility`, `checkEventPosting`, `requestEventPosting`, `checkBluetooth`, `requestBluetooth`, `checkLocation`, `requestLocation`, `requestNotifications` |
 | `hs.power`                    | `currentAssertions`, `lockScreen`, `on`, `off`                                                                         |
 | `hs.screen`                   | `main`                                                                                                                 |
 | `hs.task`                     | `create`, `runAsync`                                                                                                   |
