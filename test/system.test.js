@@ -122,15 +122,38 @@ test("hostinfo reports ctl.interfaceStyle and emits its changes", () => {
   assert.throws(() => hs.hostinfo.on("nope", listener), /nope/);
 });
 
-test("waitUntilExit() is recorded, and calls nothing back", () => {
+test("blockUntilExit() is recorded, and calls nothing back", () => {
   const { hs, ctl } = createHs();
   const exits = [];
   const task = hs.task.create("/bin/true", [], (code) => exits.push(code));
   task.start();
-  assert.equal(ctl.tasks[0].waited, false);
-  task.waitUntilExit();
-  assert.equal(ctl.tasks[0].waited, true);
+  assert.equal(ctl.tasks[0].blocked, false);
+  assert.equal(task.blockUntilExit(1), false);
+  assert.equal(ctl.tasks[0].blocked, true);
   assert.deepEqual(exits, []);
+  ctl.tasks[0].finish();
+  assert.equal(task.blockUntilExit(), true);
+});
+
+test("waitUntilExit() resolves once the task has exited, without blocking", async () => {
+  const { hs, ctl } = createHs();
+  const events = [];
+  const task = hs.task.create("/bin/true", [], () => events.push("exit"));
+  task.start();
+  const done = task.waitUntilExit().then((exited) => events.push(exited));
+  assert.equal(ctl.tasks[0].blocked, false);
+  assert.deepEqual(events, []);
+  ctl.tasks[0].finish();
+  await done;
+  assert.deepEqual(events, ["exit", true]);
+  assert.equal(await task.waitUntilExit(), true);
+});
+
+test("waitUntilExit(0) does not wait for a running task", async () => {
+  const { hs } = createHs();
+  const task = hs.task.create("/bin/true", []);
+  task.start();
+  assert.equal(await task.waitUntilExit(0), false);
 });
 
 test("hs.power.currentAssertions() returns ctl.assertions", () => {

@@ -56,8 +56,10 @@ export interface Task {
   environment: Record<string, string> | null;
   inputClosed: boolean;
   terminated: boolean;
-  /** Whether `waitUntilExit()` was called; it ends nothing and calls nothing back. */
-  waited: boolean;
+  /** Whether `blockUntilExit()` was called; it ends nothing and calls nothing back. */
+  blocked: boolean;
+  /** Resolves to true once `finish()` has ended the task. */
+  readonly exited: Promise<boolean>;
   readonly running: boolean;
   /** The HSTask, when made with `hs.task.create()`. */
   task?: Mocked;
