@@ -310,6 +310,10 @@ export interface Controls {
 
   /** Whether Accessibility is granted. */
   accessibility: boolean;
+  /** Whether keystrokes and clicks may be sent; the mock records them either way. */
+  eventPosting: boolean;
+  /** How often event-posting permission was requested. */
+  eventPostingRequests: number;
   /** Whether Bluetooth access is granted. */
   bluetoothPermission: boolean;
   /** Whether Location is granted. */

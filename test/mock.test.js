@@ -90,6 +90,15 @@ test("accessibility is granted unless a test revokes it", () => {
   assert.equal(hs.permissions.checkAccessibility(), false);
 });
 
+test("event posting is granted unless a test revokes it, and requests count", () => {
+  const { hs, ctl } = createHs();
+  assert.equal(hs.permissions.checkEventPosting(), true);
+  ctl.eventPosting = false;
+  assert.equal(hs.permissions.checkEventPosting(), false);
+  hs.permissions.requestEventPosting();
+  assert.equal(ctl.eventPostingRequests, 1);
+});
+
 test("loadSpoon() loads like hs.spoons.load()", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "spoon-"));
   fs.mkdirSync(path.join(dir, "lib"));
