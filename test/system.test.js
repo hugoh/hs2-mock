@@ -178,3 +178,27 @@ test("an app has a pid, its own by default, or the one given", () => {
   assert.equal(hs.application.fromPID(99), given);
   assert.equal(hs.application.fromPID(first.pid), first);
 });
+
+test("hostinfo reports ctl.idleTime", () => {
+  const { hs, ctl } = createHs();
+  assert.equal(hs.hostinfo.idleTime(), 0);
+  ctl.idleTime = 42.5;
+  assert.equal(hs.hostinfo.idleTime(), 42.5);
+  ctl.idleTime = null;
+  assert.equal(hs.hostinfo.idleTime(), null);
+});
+
+test("terminateProcessGroup() marks the task and its group terminated", () => {
+  const { hs, ctl } = createHs();
+  const one = hs.task.create("/bin/sh", [], null, null, null).start();
+  const group = hs.task.create("/bin/sh", [], null, null, null).start();
+  one.terminate();
+  group.terminateProcessGroup();
+  assert.deepEqual(
+    ctl.tasks.map((t) => [t.terminated, t.groupTerminated]),
+    [
+      [true, false],
+      [true, true],
+    ],
+  );
+});
