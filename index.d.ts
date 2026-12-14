@@ -56,6 +56,8 @@ export interface Task {
   environment: Record<string, string> | null;
   inputClosed: boolean;
   terminated: boolean;
+  /** Whether it was `terminateProcessGroup()` that terminated it. */
+  groupTerminated: boolean;
   /** Whether `blockUntilExit()` was called; it ends nothing and calls nothing back. */
   blocked: boolean;
   /** Resolves to true once `finish()` has ended the task. */
@@ -305,6 +307,8 @@ export interface Controls {
   ssid: string | null;
   /** Changes what `hs.hostinfo.interfaceStyle()` returns, and emits the event. */
   setInterfaceStyle(style: "light" | "dark"): void;
+  /** What `hs.hostinfo.idleTime()` returns. */
+  idleTime: number | null;
   /** Emits an `hs.wifi` event. */
   wifi(event: string): void;
 

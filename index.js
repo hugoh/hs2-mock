@@ -45,7 +45,7 @@ function createHs() {
   const dialog = createDialog();
   const distributed = createDistributedNotifications();
   const fs = createFs();
-  const hostinfo = createHostinfo();
+  const hostinfo = createHostinfo(() => ctl.idleTime);
   const hotkey = createHotkey();
   const image = createImage();
   const menubar = createMenubar();
@@ -68,6 +68,7 @@ function createHs() {
       accessibility: true,
       eventPosting: true,
       eventPostingRequests: 0,
+      idleTime: 0,
       bluetoothPermission: true,
       location: true,
       locationRequests: 0,
