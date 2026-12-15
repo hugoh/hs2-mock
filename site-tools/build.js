@@ -14,6 +14,7 @@ site_name = "hs2-mock"
 site_description = "Strict mock of the Hammerspoon 2 hs global, for testing Spoons"
 repo_url = "https://github.com/${REPOSITORY}"
 repo_name = "${REPOSITORY}"
+site_url = "https://hs2-mock.larve.net/"
 docs_dir = "src"
 site_dir = "site"
 extra_css = ["badges.css"]

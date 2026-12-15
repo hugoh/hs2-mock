@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "description": "Strict mock of the Hammerspoon 2 hs global for testing Spoons under node:test",
   "license": "MIT",
-  "homepage": "https://hugoh.github.io/hs2-mock/",
+  "homepage": "https://hs2-mock.larve.net/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/hugoh/hs2-mock.git"
