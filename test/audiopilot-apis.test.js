@@ -76,7 +76,7 @@ test("notifications are recorded when sent", () => {
   const [record] = ctl.notifications;
   assert.deepEqual(record.options, { title: "T", body: "B" });
   assert.deepEqual([record.title, record.body], ["T", "B"]);
-  assert.equal(record.click, undefined, "create() callbacks never fire");
+  assert.equal(typeof record.click, "function");
 });
 
 test("files live in memory", () => {

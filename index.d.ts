@@ -96,8 +96,13 @@ export interface MenubarItem {
 export interface Notification {
   title: string;
   body: string;
-  /** Clicks a notification made with `show()`. */
-  click?(): void;
+  /**
+   * Clicks the notification, or one of its action buttons by identifier, as
+   * its callback sees it. Throws for an unknown action or once withdrawn.
+   */
+  click(actionIdentifier?: string): void;
+  /** Whether `withdraw()` removed it. */
+  withdrawn: boolean;
   /** What a notification made with `create()` was given. */
   options?: Mocked;
 }

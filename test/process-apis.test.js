@@ -55,6 +55,51 @@ test("a shown notification passes a click to its callback", () => {
   assert.deepEqual(actions, ["DEFAULT"]);
 });
 
+test("a created notification passes a click or a button to its callback", () => {
+  const { hs, ctl } = createHs();
+  const responses = [];
+  hs.notify
+    .create({
+      title: "Hog",
+      actions: [{ identifier: "KILL", title: "Kill" }],
+      userInfo: { pid: 7 },
+      callback: (response) => responses.push(response),
+    })
+    .send();
+  const [note] = ctl.notifications;
+  note.click();
+  note.click("KILL");
+  assert.deepEqual(
+    responses.map((r) => [r.actionIdentifier, r.userInfo]),
+    [
+      ["DEFAULT", { pid: 7 }],
+      ["KILL", { pid: 7 }],
+    ],
+  );
+  assert.equal(responses[0].notificationId, responses[1].notificationId);
+});
+
+test("a created notification refuses a button it was not given", () => {
+  const { hs, ctl } = createHs();
+  hs.notify.create({ title: "T", callback() {} }).send();
+  assert.throws(() => ctl.notifications[0].click("KILL"), /KILL/);
+});
+
+test("a withdrawn notification can no longer be clicked", () => {
+  const { hs, ctl } = createHs();
+  let clicks = 0;
+  const notification = hs.notify.create({
+    title: "T",
+    callback: () => clicks++,
+  });
+  notification.send();
+  assert.equal(ctl.notifications[0].withdrawn, false);
+  notification.withdraw();
+  assert.equal(ctl.notifications[0].withdrawn, true);
+  assert.throws(() => ctl.notifications[0].click(), /withdrawn/);
+  assert.equal(clicks, 0);
+});
+
 test("a dialog records its buttons and closes after one is pressed", () => {
   const { hs, ctl } = createHs();
   const pressed = [];
