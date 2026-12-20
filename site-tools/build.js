@@ -1,10 +1,12 @@
 // Builds the documentation site into site/: the README as the guide, and an API
-// reference generated from index.d.ts. In its own package because TypeDoc
-// cannot run on the TypeScript 7 the mock is checked with.
+// reference generated from index.d.ts. In its own package because the TypeScript
+// compiler API it reads that with is not in the TypeScript 7 the mock is checked
+// with.
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { extractApi } = require("./extract.js");
 
 const ROOT = path.join(__dirname, "..");
 const REPOSITORY = "hugoh/hs2-mock";
@@ -69,30 +71,20 @@ ${Object.entries(BADGE_COLORS)
 const ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 const escapeHtml = (text) => text.replace(/[&<>"]/g, (c) => ENTITIES[c]);
 
-function renderApi({ Comment, ReflectionKind }, project) {
-  const text = (comment) =>
-    Comment.combineDisplayParts(comment?.summary ?? []).trim();
-  const isFunction = (item) =>
-    item.kind === ReflectionKind.Function ||
-    item.kind === ReflectionKind.Method;
-  const interfaces = project.children.filter(
-    (child) => child.kind !== ReflectionKind.Function,
-  );
+function renderApi({ functions, interfaces }) {
   const mentions = new RegExp(
     `\\b(${interfaces.map((item) => item.name).join("|")})\\b`,
     "g",
   );
   // HTML, because a Markdown code span cannot hold a link.
   const linked = (type) => {
-    const html = escapeHtml(String(type).replace(/\s+/g, " "))
+    const html = escapeHtml(type.replace(/\s+/g, " "))
       .replaceAll("|", "&#124;")
       .replace(mentions, '<a href="#$1">$1</a>');
     return `<code>${html}</code>`;
   };
   const describe = (row) =>
-    text(row.comment ?? row.signatures?.[0]?.comment)
-      .replace(/\s+/g, " ")
-      .replaceAll("|", "\\|");
+    row.summary.replace(/\s+/g, " ").replaceAll("|", "\\|");
   const table = (heading, rows) => {
     const described = rows.some(describe);
     const line = (cells) => `| ${cells.join(" | ")} |`;
@@ -115,75 +107,44 @@ function renderApi({ Comment, ReflectionKind }, project) {
     ...body,
     "---",
   ];
-  const callable = (kind, prefix) => (member) =>
-    member.signatures.flatMap((signature) => {
-      const parameters = signature.parameters ?? [];
-      const list = parameters
-        .map(
-          (p) => `${p.name}${p.flags.isOptional ? "?" : ""}: ${String(p.type)}`,
-        )
-        .join(", ");
-      return entry(kind, `${member.name}()`, member.name, [
-        block(`${prefix}${member.name}(${list}): ${String(signature.type)}`),
-        text(signature.comment),
-        parameters.length ? table("Parameter", parameters) : "",
-      ]);
-    });
+  const callable = (kind, prefix) => (member) => {
+    const list = member.parameters
+      .map((p) => `${p.name}${p.optional ? "?" : ""}: ${p.type}`)
+      .join(", ");
+    return entry(kind, `${member.name}()`, member.name, [
+      block(`${prefix}${member.name}(${list}): ${member.returns}`),
+      member.summary,
+      member.parameters.length ? table("Parameter", member.parameters) : "",
+    ]);
+  };
   const property = (member) =>
     entry("var", member.name, member.name, [
-      block(`ctl.${member.name}: ${String(member.type ?? "number")}`),
-      text(member.comment ?? member.getSignature?.comment),
+      block(`ctl.${member.name}: ${member.type}`),
+      member.summary,
     ]);
 
   const controls = interfaces.find((item) => item.name === "Controls");
   const parts = [
     "# API",
     "## Functions",
-    ...project.children.filter(isFunction).flatMap(callable("func", "")),
+    ...functions.flatMap(callable("func", "")),
     "## Controls",
-    text(controls.comment),
+    controls.summary,
     "What `createHs()` returns as `ctl`.",
-    ...controls.children.flatMap((member) =>
-      member.signatures ? callable("meth", "ctl.")(member) : property(member),
+    ...controls.members.flatMap((member) =>
+      member.parameters ? callable("meth", "ctl.")(member) : property(member),
     ),
     "## Types",
     ...interfaces
       .filter((item) => item !== controls)
       .flatMap((item) =>
         entry("type", item.name, item.name, [
-          text(item.comment),
-          table("Property", item.children ?? []),
+          item.summary,
+          table("Property", item.members),
         ]),
       ),
   ];
   return `${parts.filter(Boolean).join("\n\n")}\n`;
-}
-
-async function renderReference(tsconfig) {
-  const typedoc = await import("typedoc");
-  fs.writeFileSync(
-    tsconfig,
-    JSON.stringify({
-      compilerOptions: {
-        target: "ES2022",
-        lib: ["ES2022"],
-        types: [],
-        noEmit: true,
-        skipLibCheck: true,
-      },
-      files: [path.join(ROOT, "index.d.ts")],
-    }),
-  );
-  const app = await typedoc.Application.bootstrapWithPlugins({
-    entryPoints: [path.join(ROOT, "index.d.ts")],
-    tsconfig,
-    skipErrorChecking: true,
-    sort: ["source-order"],
-    logLevel: "Warn",
-  });
-  const project = await app.convert();
-  if (!project) throw new Error("TypeDoc could not read index.d.ts");
-  return renderApi(typedoc, project);
 }
 
 async function main() {
@@ -198,7 +159,7 @@ async function main() {
     );
     fs.writeFileSync(
       path.join(source, "api.md"),
-      FRONT_MATTER + (await renderReference(path.join(work, "tsconfig.json"))),
+      FRONT_MATTER + renderApi(extractApi(path.join(ROOT, "index.d.ts"))),
     );
     fs.writeFileSync(path.join(source, "badges.css"), BADGES);
     fs.writeFileSync(path.join(work, "zensical.toml"), CONFIG);
