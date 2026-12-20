@@ -33,6 +33,7 @@ gh release download "$usage_tag" -R Hammerspoon/Hammerspoon2 -p "Hammerspoon-2-$
 unzip -p "$work/Hammerspoon-2-$usage_tag.zip" "Hammerspoon 2.app/Contents/Resources/hammerspoon.d.ts" > "$work/hammerspoon.d.ts"
 mv "$work/hammerspoon.d.ts" types/hammerspoon.d.ts
 echo "$usage_tag" > types/VERSION
+npm pkg set "hs2=$usage_tag"
 """
 
 [tasks.pages-build]

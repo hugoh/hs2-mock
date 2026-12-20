@@ -1,0 +1,90 @@
+---
+name: hs2-types
+
+on: # yamllint disable-line rule:truthy
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+
+      - name: Find the latest Hammerspoon 2 release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest=$(gh release list -R Hammerspoon/Hammerspoon2 --limit 1 --json tagName --jq '.[0].tagName')
+          current=$(cat types/VERSION)
+          echo "latest=$latest current=$current"
+          branch="hs2-types/$latest"
+          open=$(gh pr list --head "$branch" --state open --json number --jq 'length')
+          if [ "$latest" = "$current" ] || [ "$open" != "0" ]; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          {
+            echo "needed=true"
+            echo "latest=$latest"
+            echo "branch=$branch"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Vendor the types and test them
+        if: steps.release.outputs.needed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.release.outputs.latest }}
+        run: |
+          set -euo pipefail
+          mise run vendor "$LATEST"
+          mise run test
+
+      # An App token, not GITHUB_TOKEN, so that the PR triggers the required CI
+      # checks: GitHub does not start workflows for events GITHUB_TOKEN causes.
+      - name: Mint GitHub App token
+        if: steps.release.outputs.needed == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Open a pull request
+        if: steps.release.outputs.needed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          LATEST: ${{ steps.release.outputs.latest }}
+          BRANCH: ${{ steps.release.outputs.branch }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add types package.json
+          git commit -m "fix(types): refresh hammerspoon.d.ts from Hammerspoon 2 $LATEST"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          git push -u origin "$BRANCH"
+          gh pr create \
+            --title "fix(types): refresh hammerspoon.d.ts from Hammerspoon 2 $LATEST" \
+            --body "Refreshed by the hs2-types workflow with \`mise run vendor $LATEST\`; the tests and \`tsc\` pass." \
+            --base main \
+            --head "$BRANCH"
