@@ -10,7 +10,7 @@
   },
   "main": "index.js",
   "types": "index.d.ts",
-  "hs2": "2.0.0-rc.1",
+  "hs2": "2.0.0-rc.2",
   "files": [
     "index.js",
     "index.d.ts",

@@ -32,6 +32,11 @@ trap 'rm -rf "$work"' EXIT
 gh release download "$usage_tag" -R Hammerspoon/Hammerspoon2 -p "Hammerspoon-2-$usage_tag.zip" -D "$work"
 unzip -p "$work/Hammerspoon-2-$usage_tag.zip" "Hammerspoon 2.app/Contents/Resources/hammerspoon.d.ts" > "$work/hammerspoon.d.ts"
 mv "$work/hammerspoon.d.ts" types/hammerspoon.d.ts
+PREVIOUS="$(cat types/VERSION)" TAG="$usage_tag" node -e '
+const fs = require("node:fs");
+const { PREVIOUS, TAG } = process.env;
+fs.writeFileSync("README.md", fs.readFileSync("README.md", "utf8").replaceAll("`" + PREVIOUS + "`", "`" + TAG + "`"));
+'
 echo "$usage_tag" > types/VERSION
 npm pkg set "hs2=$usage_tag"
 """
