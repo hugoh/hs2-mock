@@ -36,7 +36,7 @@ function merge(target, ...sources) {
 
 /**
  * A fresh strict mock of the Hammerspoon 2 `hs` global, and the test controls.
- * Also sets the HSImage and HSSize globals.
+ * Also sets the HSColor, HSImage and HSSize globals.
  */
 function createHs() {
   const application = createApplication();

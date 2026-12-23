@@ -79,10 +79,18 @@ export interface Hotkey {
   destroy(): void;
 }
 
+export interface PathWatcher {
+  /** The watched path, with `~` expanded. */
+  path: string;
+  running: boolean;
+}
+
 export interface MenubarItem {
   /** The HSMenuBarItem, for its `title`. */
   item: Mocked;
   icon: Mocked;
+  /** The `HSColor` of the title, whose `hex` is what `HSColor.hex()` was given. */
+  titleColor: { hex: string } | null;
   tooltip: string | null;
   /** What `setMenu()` was given: an array, or a function returning one. */
   menu: Mocked;
@@ -290,6 +298,10 @@ export interface Controls {
   files: Map<string, string>;
   /** Directories made. */
   dirs: string[];
+  /** Path watchers created, destroyed ones included. */
+  pathWatchers: PathWatcher[];
+  /** Tells the running path watchers over `path` that it changed. The flags default to `["itemModified"]`. */
+  changePath(path: string, flags?: string[]): void;
   /** What `hs.fs.homeDirectory()` returns. */
   home: string;
   /** Makes `hs.fs.write()` fail. */
@@ -335,7 +347,7 @@ export interface Controls {
 
 /**
  * A fresh strict mock of the Hammerspoon 2 `hs` global, and the test controls.
- * Also sets the HSImage and HSSize globals.
+ * Also sets the HSColor, HSImage and HSSize globals.
  */
 export function createHs(): { hs: Mocked; ctl: Controls };
 

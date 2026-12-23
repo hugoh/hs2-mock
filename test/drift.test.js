@@ -49,6 +49,7 @@ test("every member of the system and UI objects exists", () => {
   assertDeclared(window, "HSWindow");
   assertDeclared(hs.task.create("/bin/true", [], null, null, null), "HSTask");
   assertDeclared(hs.menubar.create(), "HSMenuBarItem");
+  assertDeclared(hs.fs.createPathWatcher("/a"), "HSPathWatcher");
   assertDeclared(hs.ui.dialog("a"), "HSUIDialog");
   assertDeclared(hs.ui.window({}), "HSUIWindow");
   assertDeclared(hs.ui.webview(), "UIWebView");
@@ -60,6 +61,7 @@ test("every member of the system and UI objects exists", () => {
   assertDeclared(HSImage, "HSImage");
   assertDeclared(HSImage.fromName("a"), "HSImage");
   assertDeclared(HSImage.fromSymbol("a"), "HSImage");
+  assertDeclared(HSColor, "HSColor");
   assertDeclared(new HSSize(1, 1), "HSSize");
 });
 
