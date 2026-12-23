@@ -33,11 +33,11 @@ Reading a member the mock lacks throws `hs2-mock: hs.x.y is not mocked`. Tests c
 | `hs.ax`                       | `applicationElement`, `windowElement`                                                                                  |
 | `hs.distributednotifications` | `on`, `off`                                                                                                            |
 | `hs.eventtap`                 | `keyStroke`, `leftClick`                                                                                               |
-| `hs.fs` (in memory)           | `exists`, `homeDirectory`, `mkdir`, `read`, `urlFromPath`, `write`                                                     |
+| `hs.fs` (in memory)           | `createPathWatcher`, `exists`, `homeDirectory`, `mkdir`, `read`, `urlFromPath`, `write`                                                     |
 | `hs.hostinfo`                 | `idleTime`, `interfaceStyle`, `on`, `off`                                                                              |
 | `hs.hotkey`                   | `bind`, `create`                                                                                                       |
 | `hs.http`                     | `openWebSocket`                                                                                                        |
-| `hs.menubar`                  | `create` (`title`, `setIcon`, `setTooltip`, `setClickCallback`, `setMenu`, `hide`, `show`, `isVisible`, `destroy`)     |
+| `hs.menubar`                  | `create` (`title`, `titleColor`, `setIcon`, `setTooltip`, `setClickCallback`, `setMenu`, `hide`, `show`, `isVisible`, `destroy`)     |
 | `hs.mouse`                    | `absolutePosition`, `setAbsolutePosition`                                                                              |
 | `hs.notify`                   | `show`, `create` (`send`, `withdraw`, `identifier`)                                                                     |
 | `hs.permissions`              | `checkAccessibility`, `checkEventPosting`, `requestEventPosting`, `checkBluetooth`, `requestBluetooth`, `checkLocation`, `requestLocation`, `requestNotifications` |
@@ -49,7 +49,7 @@ Reading a member the mock lacks throws `hs2-mock: hs.x.y is not mocked`. Tests c
 | `hs.urlevent`                 | `openURL`                                                                                                              |
 | `hs.userdefaults`             | `get`, `set`, `clear`                                                                                                  |
 | `hs.wifi`                     | `currentNetwork`, `on`, `off`                                                                                          |
-| `HSImage`, `HSSize` globals   | `fromAppBundle`, `fromName`, `fromSymbol`                                                                              |
+| `HSColor`, `HSImage`, `HSSize` globals   | `hex`; `fromAppBundle`, `fromName`, `fromSymbol`                                                                              |
 
 ## Controls
 
@@ -74,7 +74,7 @@ A spoon's tests keep their own fake, with a comment saying why, when it is:
 ## Types for spoons
 
 To type-check a spoon against Hammerspoon 2, add `node_modules/hs2-mock/types/*.d.ts` to its `tsconfig.json`,
-with `"types": []`. They come from Hammerspoon 2 `2.0.0-rc.2`, which is also `types/VERSION` and the `hs2` field of `package.json`
+with `"types": []`. They come from Hammerspoon 2 `2.0.0-rc.3`, which is also `types/VERSION` and the `hs2` field of `package.json`
 (`npm view hs2-mock hs2`). A scheduled workflow opens a PR when a newer release is out; refresh by hand with
 `mise run vendor <tag>`.
 `hammerspoon.d.ts` is MIT-licensed, copyright the Hammerspoon contributors.
