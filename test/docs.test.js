@@ -43,20 +43,3 @@ test("the types are published", () => {
   assert.equal(manifest.types, "index.d.ts");
   assert.ok(manifest.files.includes("index.d.ts"));
 });
-
-test("the README lists every mocked member under its module", () => {
-  const rows = new Map();
-  for (const [, name, members] of read("README.md").matchAll(
-    /^\| `hs\.(\w+)`[^|]*\|(.*)\|$/gm,
-  )) {
-    rows.set(name, new Set(members.match(/\w+/g)));
-  }
-  const { hs } = createHs();
-  const missing = [];
-  for (const [name, module] of Object.entries(hs)) {
-    for (const member of Object.keys(module)) {
-      if (!rows.get(name)?.has(member)) missing.push(`hs.${name}.${member}`);
-    }
-  }
-  assert.deepEqual(missing, []);
-});

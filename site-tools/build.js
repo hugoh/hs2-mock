@@ -1,11 +1,12 @@
 // Builds the documentation site into site/: the README as the guide, and an API
-// reference generated from index.d.ts. In its own package because the TypeScript
+// reference generated from index.d.ts, and what the mock covers of the real API. In its own package because the TypeScript
 // compiler API it reads that with is not in the TypeScript 7 the mock is checked
 // with.
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { coverage } = require("./coverage.js");
 const { extractApi } = require("./extract.js");
 
 const ROOT = path.join(__dirname, "..");
@@ -19,8 +20,8 @@ repo_name = "${REPOSITORY}"
 site_url = "https://hs2-mock.larve.net/"
 docs_dir = "src"
 site_dir = "site"
-extra_css = ["badges.css"]
-nav = [{ "Guide" = "index.md" }, { "API" = "api.md" }]
+extra_css = ["badges.css", "coverage.css"]
+nav = [{ "Guide" = "index.md" }, { "API" = "api.md" }, { "Coverage" = "coverage.md" }]
 
 [project.theme]
 features = ["content.code.copy", "navigation.tabs", "toc.follow"]
@@ -38,7 +39,7 @@ toggle.icon = "lucide/moon"
 toggle.name = "Switch to light mode"
 `;
 
-// The tabs already link the two pages, so the navigation sidebar adds nothing.
+// The tabs already link the pages, so the navigation sidebar adds nothing.
 const FRONT_MATTER = "---\nhide:\n  - navigation\n---\n\n";
 
 const BADGE_COLORS = {
@@ -66,6 +67,42 @@ ${Object.entries(BADGE_COLORS)
 .badge-${kind}::after { content: "${kind}"; }`,
   )
   .join("\n")}
+`;
+
+const COVERAGE_CSS = `
+.md-typeset details.coverage {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: inherit;
+}
+.md-typeset .coverage summary {
+  display: grid;
+  grid-template-columns: minmax(0, 17em) minmax(3em, 1fr) 4.5em 1.5em;
+  gap: 1em;
+  align-items: center;
+  margin: 0;
+  padding: 0.4em 0;
+  min-height: 0;
+  border: 0;
+  background: none;
+  font-weight: normal;
+}
+.md-typeset .coverage summary::before { display: none; }
+.md-typeset .coverage summary::after { position: static; margin: 0; }
+.md-typeset .coverage summary code { overflow-wrap: anywhere; background: none; }
+.coverage .bar { height: 0.5em; border-radius: 1em; background: var(--md-default-fg-color--lightest); }
+.coverage .bar span { display: block; height: 100%; border-radius: inherit; background: #10b981; }
+.coverage .count { text-align: right; font-variant-numeric: tabular-nums; }
+.md-typeset .coverage ul { display: flex; flex-wrap: wrap; gap: 0.2em 1.2em; margin: 0 0 1em; padding: 0; list-style: none; }
+.md-typeset .coverage li { margin: 0; font-family: var(--md-code-font-family, monospace); font-size: 0.85em; }
+.coverage .mocked::before { content: "✓ " / "mocked: "; color: #10b981; }
+.coverage .missing { color: var(--md-default-fg-color--light); }
+.coverage .missing::before { content: "○ " / "not mocked: "; }
 `;
 
 const ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
@@ -147,6 +184,41 @@ function renderApi({ functions, interfaces }) {
   return `${parts.filter(Boolean).join("\n\n")}\n`;
 }
 
+const countMocked = ({ members }) => members.filter((m) => m.mocked).length;
+
+function renderCoverage({ modules, objects }) {
+  const row = (item) => {
+    const { name, members } = item;
+    const count = countMocked(item);
+    const width = members.length ? (100 * count) / members.length : 0;
+    const list = members
+      .map(
+        (m) => `<li class="${m.mocked ? "mocked" : "missing"}">${m.name}</li>`,
+      )
+      .join("");
+    return `<details class="coverage"><summary><code>${name}</code><span class="bar"><span style="width: ${width.toFixed(1)}%"></span></span><span class="count">${count} / ${members.length}</span></summary><ul>${list}</ul></details>`;
+  };
+  const section = (kind, items) => {
+    const mocked = items.filter(countMocked);
+    const missing = items.filter((item) => !countMocked(item));
+    const sum = (count) => items.reduce((n, item) => n + count(item), 0);
+    return [
+      `## ${kind}`,
+      `${mocked.length} of ${items.length} have something mocked: ${sum(countMocked)} of ${sum((item) => item.members.length)} members.`,
+      mocked.map(row).join("\n"),
+      `### ${kind} not mocked`,
+      missing.map(row).join("\n"),
+    ];
+  };
+  const release = fs.readFileSync(path.join(ROOT, "types/VERSION"), "utf8");
+  return `${[
+    "# Coverage",
+    `What the mock has of the Hammerspoon 2 \`${release.trim()}\` API. It has what Spoons have needed so far, so a low count is not a fault. A member counts as mocked when it exists, even if it does less than the real one. Open a row for its members: ✓ is mocked, ○ is not.`,
+    ...section("Modules", modules),
+    ...section("Objects", objects),
+  ].join("\n\n")}\n`;
+}
+
 async function main() {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "hs2-mock-docs-"));
   try {
@@ -161,7 +233,12 @@ async function main() {
       path.join(source, "api.md"),
       FRONT_MATTER + renderApi(extractApi(path.join(ROOT, "index.d.ts"))),
     );
+    fs.writeFileSync(
+      path.join(source, "coverage.md"),
+      FRONT_MATTER + renderCoverage(coverage()),
+    );
     fs.writeFileSync(path.join(source, "badges.css"), BADGES);
+    fs.writeFileSync(path.join(source, "coverage.css"), COVERAGE_CSS);
     fs.writeFileSync(path.join(work, "zensical.toml"), CONFIG);
     execFileSync(
       "uvx",
