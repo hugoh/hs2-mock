@@ -23,33 +23,8 @@ Reading a member the mock lacks throws `hs2-mock: hs.x.y is not mocked`. Tests c
 
 ## Mocked
 
-| Module                        | Members                                                                                                                |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `hs.appinfo`                  | `pid`                                                                                                                  |
-| `hs.application`              | `frontmost`, `fromPID`, `launchOrFocus`, `matchingBundleID`, `on`, `off`                                               |
-| `hs.audiodevice`              | `allInputDevices`, `allOutputDevices`, `defaultInputDevice`, `defaultOutputDevice`, `on`, `off`                        |
-| `hs.bluetooth`                | `isScanning`, `on`, `off`, `scan`, `stopScan`                                                                          |
-| `hs.chooser`                  | `create` (`setChoices`, `show`, `hide`, `onSelect`, `onHide`)                                                          |
-| `hs.ax`                       | `applicationElement`, `windowElement`                                                                                  |
-| `hs.distributednotifications` | `on`, `off`                                                                                                            |
-| `hs.eventtap`                 | `keyStroke`, `leftClick`                                                                                               |
-| `hs.fs` (in memory)           | `createPathWatcher`, `exists`, `homeDirectory`, `mkdir`, `read`, `urlFromPath`, `write`                                                     |
-| `hs.hostinfo`                 | `idleTime`, `interfaceStyle`, `on`, `off`                                                                              |
-| `hs.hotkey`                   | `bind`, `create`                                                                                                       |
-| `hs.http`                     | `openWebSocket`                                                                                                        |
-| `hs.menubar`                  | `create` (`title`, `titleColor`, `setIcon`, `setTooltip`, `setClickCallback`, `setMenu`, `hide`, `show`, `isVisible`, `destroy`)     |
-| `hs.mouse`                    | `absolutePosition`, `setAbsolutePosition`                                                                              |
-| `hs.notify`                   | `show`, `create` (`send`, `withdraw`, `identifier`)                                                                     |
-| `hs.permissions`              | `checkAccessibility`, `checkEventPosting`, `requestEventPosting`, `checkBluetooth`, `requestBluetooth`, `checkLocation`, `requestLocation`, `requestNotifications` |
-| `hs.power`                    | `currentAssertions`, `isScreenLocked`, `lockScreen`, `on`, `off`                                                       |
-| `hs.screen`                   | `main`                                                                                                                 |
-| `hs.task`                     | `create`, `runAsync`                                                                                                   |
-| `hs.timer`                    | `absoluteTime`, `create`, `doAfter`, `doEvery`, `secondsSinceEpoch`                                                    |
-| `hs.ui`                       | `alert`, `dialog`, `webview`, `window`                                                                                 |
-| `hs.urlevent`                 | `openURL`                                                                                                              |
-| `hs.userdefaults`             | `get`, `set`, `clear`                                                                                                  |
-| `hs.wifi`                     | `currentNetwork`, `on`, `off`                                                                                          |
-| `HSColor`, `HSImage`, `HSSize` globals   | `hex`; `fromAppBundle`, `fromName`, `fromSymbol`                                                                              |
+The [coverage page](https://hs2-mock.larve.net/coverage/) lists every module and object of the Hammerspoon 2 API,
+with the members that are mocked and those that are not.
 
 ## Controls
 
@@ -81,5 +56,6 @@ with `"types": []`. They come from Hammerspoon 2 `2.0.0-rc.4`, which is also `ty
 
 ## Development
 
-`mise run test` type-checks the declarations and runs the tests. A new member goes in the table above, and a
-new control in `index.d.ts`; tests fail otherwise.
+`mise run test` type-checks the declarations and runs the tests, which fail unless a new control is in `index.d.ts`,
+and a new kind of object has a sample in `mockedObjects()` in `site-tools/coverage.js`. The coverage page and the drift
+test both use those samples.

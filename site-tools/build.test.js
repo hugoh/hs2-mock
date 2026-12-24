@@ -33,3 +33,11 @@ test("builds the guide from the README and the API from index.d.ts", () => {
   assert.match(api, /<a href="#AppOptions">AppOptions<\/a>/);
   assert.match(api, /class="language-ts highlight"/);
 });
+
+test("builds the coverage page from the mock and hammerspoon.d.ts", () => {
+  const page = fs.readFileSync(path.join(SITE, "coverage/index.html"), "utf8");
+  assert.match(page, /<code>hs\.power<\/code>/);
+  assert.match(page, /class="?mocked"?[^>]*>lockScreen</);
+  assert.match(page, /class="?missing"?[^>]*>thermalState</);
+  assert.match(page, /<code>HSMenuBarItem<\/code>/);
+});
