@@ -56,6 +56,6 @@ with `"types": []`. They come from Hammerspoon 2 `2.0.0-rc.4`, which is also `ty
 
 ## Development
 
-`mise run test` type-checks the declarations and runs the tests. A new control goes in
-`index.d.ts`, or the tests fail. A new kind of object goes in `mockedObjects()` in `site-tools/coverage.js`, which
-the coverage page and the drift test both use.
+`mise run test` type-checks the declarations and runs the tests, which fail unless a new control is in `index.d.ts`,
+and a new kind of object has a sample in `mockedObjects()` in `site-tools/coverage.js`. The coverage page and the drift
+test both use those samples.

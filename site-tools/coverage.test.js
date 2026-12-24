@@ -1,7 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { createHs } = require("..");
-const { coverage } = require("./coverage.js");
+const { coverage, mockedObjects } = require("./coverage.js");
 
 const { modules, objects } = coverage();
 const find = (list, name) => list.find((item) => item.name === name);
@@ -51,4 +53,22 @@ test("objects are Hammerspoon's classes, without option bags or Node's", () => {
   assert.deepEqual(mocked(find(objects, "HSCanvas")), []);
   for (const name of ["HSNotificationOptions", "DatabaseSync", "hs.power"])
     assert.equal(find(objects, name), undefined);
+});
+
+test("mockedObjects() has a sample of every object the mock creates", () => {
+  const lib = path.join(__dirname, "..", "lib");
+  const created = fs
+    .readdirSync(lib)
+    .flatMap((file) => [
+      ...fs
+        .readFileSync(path.join(lib, file), "utf8")
+        .matchAll(/\bstrict\(\s*"(\w+)"/g),
+    ])
+    .map(([, name]) => name);
+  assert.ok(created.includes("HSMenuBarItem"));
+  const sampled = new Set(mockedObjects().map(([name]) => name));
+  assert.deepEqual(
+    created.filter((name) => !sampled.has(name)),
+    [],
+  );
 });
