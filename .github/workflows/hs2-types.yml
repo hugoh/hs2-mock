@@ -18,6 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
+    env:
+      # One branch for every release, so that a newer one updates the open PR.
+      BRANCH: hs2-types
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,36 +29,68 @@ jobs:
 
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
-      - name: Find the latest Hammerspoon 2 release
+      - name: Find the newest Hammerspoon 2 release
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          latest=$(gh release list -R Hammerspoon/Hammerspoon2 --limit 1 --json tagName --jq '.[0].tagName')
+          # `~` sorts before the end of a string, so 2.0.0-rc.1 comes before 2.0.0.
+          newest() {
+            grep -E '^[0-9]+[.][0-9]+[.][0-9]+(-[0-9A-Za-z.]+)?$' | sed 's/-/~/' | sort -V | tail -n 1 | sed 's/~/-/'
+          }
           current=$(cat types/VERSION)
+          releases=$(gh release list -R Hammerspoon/Hammerspoon2 --exclude-drafts --limit 100 --json tagName --jq '.[].tagName')
+          latest=$(printf '%s\n' "$current" "$releases" | newest)
           echo "latest=$latest current=$current"
-          branch="hs2-types/$latest"
-          open=$(gh pr list --head "$branch" --state open --json number --jq 'length')
-          if [ "$latest" = "$current" ] || [ "$open" != "0" ]; then
+          if [ "$latest" = "$current" ]; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          export TITLE="fix(types): refresh hammerspoon.d.ts from Hammerspoon 2 $latest"
+          # A fork's branch can have the same name: leave its PRs alone.
+          prs=$(gh pr list --head "$BRANCH" --state all --limit 100 --json number,state,title,isCrossRepository \
+            --jq 'map(select(.isCrossRepository | not))')
+          pr=$(jq -r 'map(select(.state == "OPEN"))[0].number // empty' <<< "$prs")
+          declined=$(jq -r 'map(select(.state == "CLOSED" and .title == env.TITLE))[0].number // empty' <<< "$prs")
+          if [ -z "$pr" ] && [ -n "$declined" ]; then
+            echo "::notice::#$declined for $latest was closed without merging, waiting for the next release"
             echo "needed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           {
             echo "needed=true"
             echo "latest=$latest"
-            echo "branch=$branch"
+            echo "title=$TITLE"
+            echo "pr=$pr"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Vendor the types and test them
+      # The tests run on the PR, so that a release that breaks the mock leaves
+      # a PR to fix it on.
+      - name: Vendor the types
         if: steps.release.outputs.needed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           LATEST: ${{ steps.release.outputs.latest }}
+          TITLE: ${{ steps.release.outputs.title }}
+          PR: ${{ steps.release.outputs.pr }}
         run: |
           set -euo pipefail
-          mise run vendor "$LATEST"
-          mise run test
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if [ -n "$PR" ]; then
+            # Build on the open PR, to keep any fix pushed to it.
+            git fetch origin "$BRANCH"
+            git checkout -B "$BRANCH" FETCH_HEAD
+          else
+            git checkout -B "$BRANCH"
+          fi
+          if [ "$(cat types/VERSION)" != "$LATEST" ]; then
+            mise run vendor "$LATEST"
+            git add types package.json README.md
+            git commit -m "$TITLE"
+          fi
 
       # An App token, not GITHUB_TOKEN, so that the PR triggers the required CI
       # checks: GitHub does not start workflows for events GITHUB_TOKEN causes.
@@ -68,23 +104,22 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
 
-      - name: Open a pull request
+      - name: Open or update the pull request
         if: steps.release.outputs.needed == 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           LATEST: ${{ steps.release.outputs.latest }}
-          BRANCH: ${{ steps.release.outputs.branch }}
+          TITLE: ${{ steps.release.outputs.title }}
+          PR: ${{ steps.release.outputs.pr }}
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$BRANCH"
-          git add types package.json README.md
-          git commit -m "fix(types): refresh hammerspoon.d.ts from Hammerspoon 2 $LATEST"
+          body="Refreshed by the hs2-types workflow with \`mise run vendor $LATEST\`. If CI fails, push the fix to this branch."
           git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}"
-          git push -u origin "$BRANCH"
-          gh pr create \
-            --title "fix(types): refresh hammerspoon.d.ts from Hammerspoon 2 $LATEST" \
-            --body "Refreshed by the hs2-types workflow with \`mise run vendor $LATEST\`; the tests and \`tsc\` pass." \
-            --base main \
-            --head "$BRANCH"
+          if [ -n "$PR" ]; then
+            git push origin "$BRANCH"
+            gh pr edit "$PR" --title "$TITLE" --body "$body"
+          else
+            # Without an open PR, the branch is at most a leftover of a closed one.
+            git push --force origin "$BRANCH"
+            gh pr create --title "$TITLE" --body "$body" --base main --head "$BRANCH"
+          fi
