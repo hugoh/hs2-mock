@@ -316,6 +316,11 @@ export interface Controls {
    * by process.
    */
   assertions: { pid: number; name?: string; type?: string }[];
+  /**
+   * What `hs.power.isScreenLocked` returns. Setting it emits nothing, and
+   * `hs.power.lockScreen()` leaves it alone.
+   */
+  screenLocked: boolean;
   /** Times the screen was locked. */
   readonly locks: number;
   /** Emits a distributed notification. */

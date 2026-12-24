@@ -167,6 +167,13 @@ test("hs.power.currentAssertions() returns ctl.assertions", () => {
   assert.deepEqual(hs.power.currentAssertions(), []);
 });
 
+test("hs.power.isScreenLocked returns ctl.screenLocked", () => {
+  const { hs, ctl } = createHs();
+  assert.equal(hs.power.isScreenLocked, false);
+  ctl.screenLocked = true;
+  assert.equal(hs.power.isScreenLocked, true);
+});
+
 test("an app has a pid, its own by default, or the one given", () => {
   const { hs, ctl } = createHs();
   const first = ctl.addApp({ bundleID: "a" });
