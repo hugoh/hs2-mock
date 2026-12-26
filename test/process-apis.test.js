@@ -128,12 +128,33 @@ test("requestNotifications() resolves with the permission", async () => {
   assert.equal(await hs.permissions.requestNotifications(), false);
 });
 
-test("a null menu bar title becomes the text null, as in HS2", () => {
+test("a null or undefined menu bar title clears it, as in HS2", () => {
   const item = createHs().hs.menubar.create();
-  item.title = null;
-  assert.equal(item.title, "null");
-  item.title = "";
-  assert.equal(item.title, "");
+  for (const empty of [null, undefined]) {
+    item.title = "x";
+    item.title = empty;
+    assert.equal(item.title, null);
+  }
+});
+
+test("a null menu bar tooltip clears it", () => {
+  const { hs, ctl } = createHs();
+  const item = hs.menubar.create();
+  item.setTooltip("tip");
+  item.setTooltip(null);
+  assert.equal(ctl.menubarItems[0].tooltip, null);
+});
+
+test("menu bar items record their autosave name", () => {
+  const { hs, ctl } = createHs();
+  hs.menubar.create(true, "MySpoon");
+  hs.menubar.create();
+  hs.menubar.create(false, null);
+  hs.menubar.create(false, "");
+  assert.deepEqual(
+    ctl.menubarItems.map((record) => record.autosaveName),
+    ["MySpoon", null, null, null],
+  );
 });
 
 test("menu bar items can be created hidden, hidden and shown", () => {
