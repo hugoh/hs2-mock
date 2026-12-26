@@ -88,6 +88,8 @@ export interface PathWatcher {
 export interface MenubarItem {
   /** The HSMenuBarItem, for its `title`. */
   item: Mocked;
+  /** The name `create()` was given to save the item's position under; null if none, or empty. */
+  autosaveName: string | null;
   icon: Mocked;
   /** The `HSColor` of the title, whose `hex` is what `HSColor.hex()` was given. */
   titleColor: { hex: string } | null;

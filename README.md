@@ -49,7 +49,7 @@ A spoon's tests keep their own fake, with a comment saying why, when it is:
 ## Types for spoons
 
 To type-check a spoon against Hammerspoon 2, add `node_modules/hs2-mock/types/*.d.ts` to its `tsconfig.json`,
-with `"types": []`. They come from Hammerspoon 2 `2.0.0-rc.4`, which is also `types/VERSION` and the `hs2` field of `package.json`
+with `"types": []`. They come from Hammerspoon 2 `2.0.0`, which is also `types/VERSION` and the `hs2` field of `package.json`
 (`npm view hs2-mock hs2`). A scheduled workflow opens a PR when a newer release is out; refresh by hand with
 `mise run vendor <tag>`.
 `hammerspoon.d.ts` is MIT-licensed, copyright the Hammerspoon contributors.
