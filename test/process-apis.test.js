@@ -183,3 +183,11 @@ test("notifications have their own identifiers, sent or not", () => {
   ctl.notifications[0].click();
   assert.ok(![first.identifier, second.identifier].includes(clicked[0]));
 });
+
+test("a dialog can be shown again from its own button", () => {
+  const { hs, ctl } = createHs();
+  const dialog = hs.ui.dialog("Again?").onButton(() => dialog.show());
+  dialog.show();
+  ctl.dialogs[0].press("OK");
+  assert.equal(ctl.dialogs[0].open, true);
+});
