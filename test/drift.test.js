@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createHs } = require("..");
-const { declarations } = require("../lib/dts.js");
+const { declarations } = require("../site-tools/dts.js");
 const { mockedObjects } = require("../site-tools/coverage.js");
 
 const api = declarations();
