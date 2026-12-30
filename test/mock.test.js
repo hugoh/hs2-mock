@@ -361,3 +361,12 @@ test("killing an app takes it from the front, then emits didTerminate", async ()
   assert.equal(app.kill(), false);
   assert.deepEqual(ctl.killed, ["a"]);
 });
+
+test("a repeating timer needs an interval, as advance() would never end", () => {
+  const { hs } = createHs();
+  for (const interval of [0, -1, Number.NaN, undefined]) {
+    assert.throws(() => hs.timer.doEvery(interval, () => {}), /interval/);
+    assert.throws(() => hs.timer.create(interval, () => {}), /interval/);
+  }
+  assert.equal(hs.timer.doAfter(0, () => {}).running(), true);
+});
