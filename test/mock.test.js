@@ -322,3 +322,26 @@ test("a one-shot timer that throws does not break advance()", async () => {
   assert.equal(later, true);
   assert.equal(ctl.timerErrors.length, 1);
 });
+
+test("fractional intervals fire as often as they fit", async () => {
+  for (const interval of [0.1, 0.15, 0.2, 0.4, 0.7]) {
+    const { hs, ctl } = createHs();
+    let count = 0;
+    hs.timer.doEvery(interval, () => count++);
+    await ctl.advance(interval * 10);
+    assert.equal(count, 10, `every ${interval} s`);
+  }
+});
+
+test("small steps add up to a timer's delay", async () => {
+  const { hs, ctl } = createHs();
+  let fired = false;
+  hs.timer.doAfter(0.3, () => {
+    fired = true;
+  });
+  await ctl.advance(0.1);
+  await ctl.advance(0.1);
+  assert.equal(fired, false);
+  await ctl.advance(0.1);
+  assert.equal(fired, true);
+});
