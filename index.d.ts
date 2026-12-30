@@ -42,6 +42,20 @@ export interface AudioDeviceOptions {
   isInUse?: boolean;
 }
 
+export interface Recognition {
+  path: string;
+  options: Record<string, unknown> | null;
+}
+
+/** Lines of text, or observations; `confidence` defaults to 1 and `bounds` to the whole image. */
+export type RecognizedText =
+  | string
+  | {
+      text: string;
+      confidence?: number;
+      bounds?: { x: number; y: number; w: number; h: number };
+    }[];
+
 export interface TaskResult {
   /** One chunk, or several, passed to the output callback in turn. */
   stdout?: string | string[];
@@ -280,6 +294,18 @@ export interface Controls {
    * defaults to those of an image or a string.
    */
   copy(content: { image?: Mocked; string?: string; types?: string[] }): void;
+
+  /** What `hs.ocr` was asked to read. */
+  recognitions: Recognition[];
+  /**
+   * Answers each text recognition, with the text or with observations; throw to
+   * fail it. Images have no text by default.
+   */
+  respondToRecognitions(
+    handler: (
+      recognition: Recognition,
+    ) => RecognizedText | Promise<RecognizedText>,
+  ): void;
 
   /** Created hotkeys that have not been destroyed. */
   hotkeys: Hotkey[];
