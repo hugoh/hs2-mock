@@ -80,6 +80,11 @@ export interface Task {
   readonly running: boolean;
   /** The HSTask, when made with `hs.task.create()`. */
   task?: Mocked;
+  /**
+   * What `runAsync()` was given, or null. A `timeout` never runs out: only
+   * `finish()` ends a task.
+   */
+  options?: Record<string, unknown> | null;
   /** Ends the task, calling its output and termination callbacks. */
   finish(result?: TaskResult): void;
 }

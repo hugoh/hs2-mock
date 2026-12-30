@@ -191,3 +191,26 @@ test("a dialog can be shown again from its own button", () => {
   ctl.dialogs[0].press("OK");
   assert.equal(ctl.dialogs[0].open, true);
 });
+
+test("runAsync() keeps its options, and streams output to onOutput", async () => {
+  const { hs, ctl } = createHs();
+  const seen = [];
+  const options = {
+    environment: { LC_ALL: "C" },
+    timeout: 5,
+    onOutput: (stream, data) => seen.push([stream, data]),
+  };
+  const done = hs.task.runAsync("/bin/a", [], options);
+  hs.task.runAsync("/bin/b", []);
+  const [first, second] = ctl.tasks;
+  assert.equal(first.options, options);
+  assert.deepEqual(first.environment, { LC_ALL: "C" });
+  assert.deepEqual([second.options, second.environment], [null, null]);
+  first.finish({ stdout: ["a", "b"], stderr: "c" });
+  assert.equal((await done).stdout, "ab");
+  assert.deepEqual(seen, [
+    ["stdout", "a"],
+    ["stdout", "b"],
+    ["stderr", "c"],
+  ]);
+});

@@ -38,7 +38,7 @@ websockets, Bluetooth, files, settings and permissions.
 
 Generic fakes belong here: ones that record calls or hold simple state, with no opinion about a particular
 spoon. They follow what Hammerspoon 2 does, including the awkward parts, and a test fails if the mock has a
-member the real API lacks.
+member the real API lacks, or ignores a parameter that `test/drift.test.js` does not list.
 
 A spoon's tests keep their own fake, with a comment saying why, when it is:
 

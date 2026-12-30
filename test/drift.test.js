@@ -1,9 +1,14 @@
 // The mock must not offer anything the real API lacks.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const path = require("node:path");
 const { createHs } = require("..");
 const { declarations } = require("../site-tools/dts.js");
 const { mockedObjects } = require("../site-tools/coverage.js");
+const {
+  declaredParameters,
+  parameterCount,
+} = require("../site-tools/parameters.js");
 
 const api = declarations();
 
@@ -29,4 +34,40 @@ test("every mocked module member exists", () => {
 
 test("every member of a mocked object exists", () => {
   for (const [name, object] of mockedObjects()) assertDeclared(object, name);
+});
+
+// What the mock leaves out on purpose. Anything else must be taken, not dropped
+// without a word.
+const IGNORED = {
+  "hs.fs.write": ["inPlace"],
+  "hs.task.runAsync": ["legacyStreamCallback"],
+  "hs.wifi.currentNetwork": ["interface"],
+  "HSApplication.setFrontmost": ["allWindows"],
+  "HSImage.fromAppBundle": ["withFallbackSymbol"],
+  "HSTask.blockUntilExit": ["timeout"],
+};
+
+test("mocked functions take the parameters of the real ones", () => {
+  const declared = declaredParameters(
+    path.join(__dirname, "..", "types", "hammerspoon.d.ts"),
+  );
+  assert.deepEqual(declared.get("hs.fs.read"), ["path", "offset", "length"]);
+  assert.equal(
+    parameterCount((a, b = 1) => [a, b]),
+    2,
+  );
+  const { hs } = createHs();
+  const mocked = [
+    ...Object.entries(hs).map(([name, module]) => [`hs.${name}`, module]),
+    ...mockedObjects(),
+  ];
+  const ignored = {};
+  for (const [owner, object] of mocked)
+    for (const [key, value] of Object.entries(object)) {
+      const names = declared.get(`${owner}.${key}`);
+      if (typeof value !== "function" || !names) continue;
+      const missing = names.slice(parameterCount(value));
+      if (missing.length) ignored[`${owner}.${key}`] = missing;
+    }
+  assert.deepEqual(ignored, IGNORED);
 });
