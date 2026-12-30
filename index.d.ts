@@ -233,7 +233,7 @@ export interface Controls {
   activate(bundleID: string | null): void;
   /** Each time an app was activated. */
   activations: { bundleID: string | null; allWindows: boolean }[];
-  /** Bundle IDs of the apps killed. */
+  /** Bundle IDs of the apps killed. `kill()` emits `didTerminate` once it has returned: `flush()` waits for it. */
   killed: (string | null)[];
   /** Bundle IDs passed to `hs.application.launchOrFocus()`. */
   launched: string[];

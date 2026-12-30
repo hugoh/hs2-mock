@@ -345,3 +345,19 @@ test("small steps add up to a timer's delay", async () => {
   await ctl.advance(0.1);
   assert.equal(fired, true);
 });
+
+test("killing an app takes it from the front, then emits didTerminate", async () => {
+  const { hs, ctl } = createHs();
+  const app = ctl.addApp({ bundleID: "a" });
+  ctl.activate("a");
+  const quits = [];
+  hs.application.on("didTerminate", (quit) => quits.push(quit));
+  assert.equal(app.kill(), true);
+  assert.equal(hs.application.frontmost(), null);
+  assert.equal(app.isActive, false);
+  assert.deepEqual(quits, [], "the event comes after kill() has returned");
+  await ctl.flush();
+  assert.deepEqual(quits, [app]);
+  assert.equal(app.kill(), false);
+  assert.deepEqual(ctl.killed, ["a"]);
+});
