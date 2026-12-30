@@ -261,7 +261,7 @@ export interface Controls {
   removeAudioDevice(device: Mocked): void;
   /** Sets the default device and emits `dOut` or `dIn`. */
   setDefaultAudioDevice(direction: "output" | "input", device: Mocked): void;
-  /** Changes a device, emitting its event for `volume` or `muted`. */
+  /** Changes a device, emitting its event for `volume`, `muted` or `isInUse`. */
   updateAudioDevice(device: Mocked, changes: Record<string, unknown>): void;
   /** Number of audio listeners registered. */
   audioListeners(): number;

@@ -1,6 +1,8 @@
 // The modules added for the AudioPilot spoon.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { createHs } = require("..");
 
 test("audio devices are listed by direction and can be made default", () => {
@@ -168,4 +170,21 @@ test("what a spoon changes on a device emits events too, after the call", async 
   device.volume = 0.2;
   await ctl.flush();
   assert.deepEqual(seen, events, "nothing changed, so nothing is emitted");
+});
+
+test("a device takes every event Hammerspoon 2 has, and tells when it is in use", () => {
+  const { ctl } = createHs();
+  const device = ctl.addAudioDevice({ name: "Mic", input: true });
+  const types = fs.readFileSync(
+    path.join(__dirname, "..", "types", "hammerspoon.d.ts"),
+    "utf8",
+  );
+  const [, union] = /^type HSAudioDevicePropertyEvent = (.*);$/m.exec(types);
+  for (const [, event] of union.matchAll(/"(\w+)"/g))
+    device.on(event, () => {});
+  const seen = [];
+  device.on("inUse", (inUse) => seen.push(inUse));
+  ctl.updateAudioDevice(device, { isInUse: true });
+  assert.deepEqual(seen, [true]);
+  assert.equal(device.isInUse, true);
 });
