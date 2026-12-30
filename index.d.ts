@@ -87,7 +87,10 @@ export interface Task {
 export interface Hotkey {
   mods: string[];
   key: string;
-  onPressed: () => void;
+  onPressed: (() => void) | null;
+  onReleased: (() => void) | null;
+  onRepeat: (() => void) | null;
+  message: string | null;
   isEnabled(): boolean;
   enable(): boolean;
   disable(): void;

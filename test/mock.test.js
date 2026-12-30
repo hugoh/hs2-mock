@@ -370,3 +370,47 @@ test("a repeating timer needs an interval, as advance() would never end", () => 
   }
   assert.equal(hs.timer.doAfter(0, () => {}).running(), true);
 });
+
+test("a hotkey keeps its release and repeat callbacks", () => {
+  const { hs } = createHs();
+  const [pressed, released, repeated] = [() => {}, () => {}, () => {}];
+  for (const make of [hs.hotkey.create, hs.hotkey.bind]) {
+    const hotkey = make(["cmd"], "t", pressed, released, repeated);
+    assert.equal(hotkey.onPressed, pressed);
+    assert.equal(hotkey.onReleased, released);
+    assert.equal(hotkey.onRepeat, repeated);
+    assert.equal(make(["cmd"], "t", pressed).onReleased, null);
+  }
+});
+
+test("bindHotkeys() binds release, repeat and the message", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "spoon-"));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  fs.writeFileSync(path.join(dir, "spoon.json"), JSON.stringify({ name: "T" }));
+  fs.writeFileSync(
+    path.join(dir, "init.js"),
+    `const log = [];
+    const talk = {
+      pressed: () => log.push("pressed"),
+      released: () => log.push("released"),
+      repeat: () => log.push("repeat"),
+      message: "Talk",
+    };
+    module.exports = { log, bindings: { talk, go: () => log.push("go") } };`,
+  );
+  const { hs, ctl } = createHs();
+  const spoon = loadSpoon(dir, hs);
+  spoon.bindHotkeys({
+    talk: [["cmd"], "t", true],
+    go: { mods: ["cmd"], key: "g", message: "Go" },
+  });
+  const [talk, go] = ctl.hotkeys;
+  talk.onPressed();
+  talk.onRepeat();
+  talk.onReleased();
+  assert.deepEqual(spoon.log, ["pressed", "repeat", "released"]);
+  assert.deepEqual([talk.message, go.message], ["T: Talk", "Go"]);
+  assert.equal(go.onReleased, null);
+  spoon.bindHotkeys({ go: [["cmd"], "g"] });
+  assert.equal(ctl.hotkeys[1].message, null);
+});
