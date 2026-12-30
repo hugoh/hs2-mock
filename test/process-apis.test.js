@@ -172,3 +172,14 @@ test("menu bar items can be created hidden, hidden and shown", () => {
   assert.equal(shown.isVisible(), false);
   assert.equal(first.visible, false);
 });
+
+test("notifications have their own identifiers, sent or not", () => {
+  const { hs, ctl } = createHs();
+  const first = hs.notify.create({ title: "1" });
+  const second = hs.notify.create({ title: "2" });
+  assert.notEqual(first.identifier, second.identifier);
+  const clicked = [];
+  hs.notify.show("3", "", (r) => clicked.push(r.notificationId));
+  ctl.notifications[0].click();
+  assert.ok(![first.identifier, second.identifier].includes(clicked[0]));
+});
