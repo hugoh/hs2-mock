@@ -335,7 +335,11 @@ export interface Controls {
   /** URLs passed to `hs.urlevent.openURL()`. */
   openedURLs: string[];
 
-  /** The in-memory file system: contents by path. */
+  /**
+   * The in-memory file system: contents by path. As in Hammerspoon 2,
+   * `hs.fs.write()` fails in a folder that is not there: use `hs.fs.mkdir()`, or
+   * put a file in it.
+   */
   files: Map<string, string>;
   /** Directories made. */
   dirs: string[];

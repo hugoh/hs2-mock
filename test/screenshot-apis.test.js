@@ -133,3 +133,18 @@ test("read() takes an offset and a length in bytes, 0 being all", () => {
   assert.equal(hs.fs.read("/f", 3, 2), "ab");
   assert.equal(hs.fs.read("/f", 0, 2), "é");
 });
+
+test("write() needs the folder to be there", () => {
+  const { hs, ctl } = createHs();
+  assert.equal(hs.fs.write("/a/b/f", "1"), false);
+  assert.equal(ctl.files.size, 0);
+  hs.fs.mkdir("/a/b");
+  assert.equal(hs.fs.write("/a/b/f", "1"), true);
+  assert.equal(hs.fs.write("/a/f", "1"), true, "mkdir() made its parents");
+  ctl.files.set("/seeded/f", "1");
+  assert.equal(hs.fs.write("/seeded/g", "1"), true);
+  for (const dir of ["", ctl.home, "~", "/tmp", "/private/tmp"])
+    assert.equal(hs.fs.write(`${dir}/f`, "1"), true, `${dir}/f`);
+  assert.equal(hs.fs.write(`${hs.fs.tempDirectory()}f`, "1"), true);
+  assert.equal(hs.fs.write(`${ctl.home}/new/f`, "1"), false);
+});
