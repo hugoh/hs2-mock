@@ -252,7 +252,10 @@ export interface Controls {
   /** Windows raised. */
   raised: Mocked[];
 
-  /** Adds an audio device, emitting `dev+`, and returns it. */
+  /**
+   * Adds an audio device, emitting `dev+`, and returns it. What a spoon changes on
+   * it emits events once the call has returned: `flush()` waits for them.
+   */
   addAudioDevice(options: AudioDeviceOptions): Mocked;
   /** Removes a device, emitting `dev-`. */
   removeAudioDevice(device: Mocked): void;

@@ -140,3 +140,32 @@ test("removing a device that is not there throws, and leaves the others", () => 
   assert.throws(() => ctl.removeAudioDevice(gone), /'A' is not attached/);
   assert.deepEqual(hs.audiodevice.allOutputDevices(), [kept]);
 });
+
+test("what a spoon changes on a device emits events too, after the call", async () => {
+  const { hs, ctl } = createHs();
+  const seen = [];
+  const device = ctl.addAudioDevice({ name: "A", input: true, output: true });
+  for (const event of ["dOut", "dIn"])
+    hs.audiodevice.on(event, (d) => seen.push([event, d.name]));
+  for (const event of ["vmout", "mout"])
+    device.on(event, (value) => seen.push([event, value]));
+  device.setDefaultOutputDevice();
+  device.setDefaultInputDevice();
+  device.volume = 0.2;
+  device.muted = true;
+  assert.deepEqual([device.volume, device.muted], [0.2, true]);
+  assert.deepEqual(seen, []);
+  await ctl.flush();
+  const events = [
+    ["dOut", "A"],
+    ["dIn", "A"],
+    ["vmout", 0.2],
+    ["mout", true],
+  ];
+  assert.deepEqual(seen, events);
+
+  device.setDefaultOutputDevice();
+  device.volume = 0.2;
+  await ctl.flush();
+  assert.deepEqual(seen, events, "nothing changed, so nothing is emitted");
+});
