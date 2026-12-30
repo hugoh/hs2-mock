@@ -30,8 +30,6 @@ const ts = require("typescript");
  * @typedef {object} Declared
  * @property {string} name
  * @property {string} summary
- * @property {Callable[]} methods
- * @property {Property[]} properties
  * @property {Array<Callable | Property>} members in source order
  */
 
@@ -87,16 +85,7 @@ function extractApi(file) {
       .replace(/[;,]\s*\}/g, " }")
       .replace(/[\w$]+/g, (word) => (opaque.has(word) ? "any" : word));
   /** A type as it is written, which keeps `Record<…>` and `string | null`. */
-  const typeText = (node, type, location) =>
-    oneLine(
-      node
-        ? node.getText()
-        : checker.typeToString(
-            type,
-            location,
-            ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.InTypeAlias,
-          ),
-    );
+  const typeText = (node) => oneLine(node.getText());
 
   /** @returns {Callable} */
   const callable = (name, declaration, summary) => {
@@ -105,21 +94,13 @@ function extractApi(file) {
     return {
       name,
       summary: summary ?? text(signature.getDocumentationComment(checker)),
-      returns: typeText(
-        declaration.type,
-        signature.getReturnType(),
-        declaration,
-      ),
+      returns: typeText(declaration.type),
       parameters: signature.getParameters().map((parameter) => {
         const node = parameter.valueDeclaration;
         return {
           name: parameter.name,
-          optional: !!node.questionToken || !!node.initializer,
-          type: typeText(
-            node.type,
-            checker.getTypeOfSymbolAtLocation(parameter, node),
-            node,
-          ),
+          optional: !!node.questionToken,
+          type: typeText(node.type),
           summary: paramText(tags, parameter.name),
         };
       }),
@@ -145,11 +126,7 @@ function extractApi(file) {
           {
             name,
             summary,
-            type: typeText(
-              member.type,
-              checker.getTypeAtLocation(member),
-              member,
-            ),
+            type: typeText(member.type),
           },
         ];
       });
