@@ -414,3 +414,16 @@ test("bindHotkeys() binds release, repeat and the message", (t) => {
   spoon.bindHotkeys({ go: [["cmd"], "g"] });
   assert.equal(ctl.hotkeys[1].message, null);
 });
+
+test("apps can share a bundle ID, or have none", () => {
+  const { hs, ctl } = createHs();
+  for (const bundleID of ["a", null]) {
+    const first = ctl.addApp({ bundleID });
+    const second = ctl.addApp({ bundleID });
+    assert.equal(hs.application.fromPID(first.pid), first);
+    assert.equal(hs.application.fromPID(second.pid), second);
+    assert.equal(hs.application.matchingBundleID(bundleID), first);
+    first.kill();
+    assert.equal(hs.application.matchingBundleID(bundleID), second);
+  }
+});
