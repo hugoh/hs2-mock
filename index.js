@@ -16,6 +16,7 @@ const { createImage } = require("./lib/image.js");
 const { loadSpoon } = require("./lib/load.js");
 const { createMenubar } = require("./lib/menubar.js");
 const { createNotify } = require("./lib/notify.js");
+const { createOcr } = require("./lib/ocr.js");
 const { createPasteboard } = require("./lib/pasteboard.js");
 const { createPower } = require("./lib/power.js");
 const { createScreen } = require("./lib/screen.js");
@@ -51,6 +52,7 @@ function createHs() {
   const image = createImage(fs.module);
   const menubar = createMenubar();
   const notify = createNotify();
+  const ocr = createOcr(fs.module);
   const pasteboard = createPasteboard();
   const power = createPower();
   const task = createTask();
@@ -92,9 +94,18 @@ function createHs() {
   );
   merge(
     ctl,
-    ...[menubar, notify, pasteboard, power, task, timer, ui, wifi, window].map(
-      (m) => m.ctl,
-    ),
+    ...[
+      menubar,
+      notify,
+      ocr,
+      pasteboard,
+      power,
+      task,
+      timer,
+      ui,
+      wifi,
+      window,
+    ].map((m) => m.ctl),
   );
 
   merge(
@@ -120,6 +131,7 @@ function createHs() {
     menubar: menubar.module,
     mouse: eventtap.mouse,
     notify: notify.module,
+    ocr: ocr.module,
     pasteboard: pasteboard.module,
     permissions: {
       checkBluetooth: () => ctl.bluetoothPermission,

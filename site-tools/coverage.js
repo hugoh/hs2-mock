@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { createHs } = require("..");
 const { declarations } = require("../lib/dts.js");
+const { recognized } = require("../lib/ocr.js");
 
 const TYPES = path.join(__dirname, "..", "types", "hammerspoon.d.ts");
 // Classes of node:sqlite, which hammerspoon.d.ts also declares.
@@ -25,6 +26,7 @@ function mockedObjects() {
   ctl.discover({ identifier: "a", rssi: -1 });
   hs.bluetooth.stopScan();
   const element = ctl.element({ role: "AXWindow" });
+  const text = recognized([{ text: "a" }]);
   return [
     ["HSApplication", ctl.addApp({ bundleID: "a" })],
     ["HSApplication", hs.application.fromPID(hs.appinfo.pid)],
@@ -40,6 +42,8 @@ function mockedObjects() {
     ["HSImage", HSImage.fromAppBundle("a")],
     ["HSMenuBarItem", hs.menubar.create()],
     ["HSNotification", hs.notify.create({ title: "a" })],
+    ["HSOCRObservation", text.observations[0]],
+    ["HSOCRResult", text],
     ["HSPathWatcher", hs.fs.createPathWatcher("/a")],
     ["HSScreen", hs.screen.main()],
     ["HSSize", new HSSize(1, 1)],
