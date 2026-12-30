@@ -131,3 +131,12 @@ test("the screen and Hammerspoon's own app are available", () => {
   assert.equal(own.setFrontmost(false), true);
   assert.equal(ctl.frontmostRequests, 1);
 });
+
+test("removing a device that is not there throws, and leaves the others", () => {
+  const { hs, ctl } = createHs();
+  const gone = ctl.addAudioDevice({ name: "A" });
+  const kept = ctl.addAudioDevice({ name: "B" });
+  ctl.removeAudioDevice(gone);
+  assert.throws(() => ctl.removeAudioDevice(gone), /'A' is not attached/);
+  assert.deepEqual(hs.audiodevice.allOutputDevices(), [kept]);
+});
