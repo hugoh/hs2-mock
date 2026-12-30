@@ -16,6 +16,7 @@ const { createImage } = require("./lib/image.js");
 const { loadSpoon } = require("./lib/load.js");
 const { createMenubar } = require("./lib/menubar.js");
 const { createNotify } = require("./lib/notify.js");
+const { createPasteboard } = require("./lib/pasteboard.js");
 const { createPower } = require("./lib/power.js");
 const { createScreen } = require("./lib/screen.js");
 const { strict } = require("./lib/strict.js");
@@ -47,9 +48,10 @@ function createHs() {
   const fs = createFs();
   const hostinfo = createHostinfo(() => ctl.idleTime);
   const hotkey = createHotkey();
-  const image = createImage();
+  const image = createImage(fs.module);
   const menubar = createMenubar();
   const notify = createNotify();
+  const pasteboard = createPasteboard();
   const power = createPower();
   const task = createTask();
   const timer = createTimer();
@@ -73,6 +75,8 @@ function createHs() {
       location: true,
       locationRequests: 0,
       notificationPermission: true,
+      screenRecording: true,
+      screenRecordingRequests: 0,
       ssid: null,
     },
     ...[
@@ -88,7 +92,7 @@ function createHs() {
   );
   merge(
     ctl,
-    ...[menubar, notify, power, task, timer, ui, wifi, window].map(
+    ...[menubar, notify, pasteboard, power, task, timer, ui, wifi, window].map(
       (m) => m.ctl,
     ),
   );
@@ -116,6 +120,7 @@ function createHs() {
     menubar: menubar.module,
     mouse: eventtap.mouse,
     notify: notify.module,
+    pasteboard: pasteboard.module,
     permissions: {
       checkBluetooth: () => ctl.bluetoothPermission,
       requestBluetooth: async () => ctl.bluetoothPermission,
@@ -130,6 +135,10 @@ function createHs() {
         return ctl.location;
       },
       requestNotifications: async () => ctl.notificationPermission,
+      checkScreenRecording: () => ctl.screenRecording,
+      requestScreenRecording: () => {
+        ctl.screenRecordingRequests++;
+      },
     },
     power: power.module,
     screen: createScreen().module,

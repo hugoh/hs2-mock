@@ -45,6 +45,7 @@ export interface AudioDeviceOptions {
 export interface TaskResult {
   /** One chunk, or several, passed to the output callback in turn. */
   stdout?: string | string[];
+  stderr?: string;
   exitCode?: number;
   reason?: string;
   error?: string;
@@ -274,6 +275,12 @@ export interface Controls {
   /** Add the apps `HSImage.fromAppBundle()` cannot load. */
   missingIcons: Set<string>;
 
+  /**
+   * Copies as another app would, replacing what `hs.pasteboard` holds. `types`
+   * defaults to those of an image or a string.
+   */
+  copy(content: { image?: Mocked; string?: string; types?: string[] }): void;
+
   /** Created hotkeys that have not been destroyed. */
   hotkeys: Hotkey[];
   /** Keystrokes `hs.eventtap` sent. */
@@ -350,6 +357,10 @@ export interface Controls {
   locationRequests: number;
   /** Whether notifications are allowed. */
   notificationPermission: boolean;
+  /** Whether Screen Recording is granted. */
+  screenRecording: boolean;
+  /** How often Screen Recording permission was requested. */
+  screenRecordingRequests: number;
 }
 
 /**

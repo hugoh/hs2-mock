@@ -26,9 +26,9 @@ test("every mocked module member is counted", () => {
 });
 
 test("a module the mock lacks is listed with nothing mocked", () => {
-  const pasteboard = find(modules, "hs.pasteboard");
-  assert.ok(pasteboard.members.length > 0);
-  assert.deepEqual(mocked(pasteboard), []);
+  const serial = find(modules, "hs.serial");
+  assert.ok(serial.members.length > 0);
+  assert.deepEqual(mocked(serial), []);
 });
 
 test("hs lists its own members, not its modules", () => {
