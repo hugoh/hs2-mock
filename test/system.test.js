@@ -209,3 +209,22 @@ test("terminateProcessGroup() marks the task and its group terminated", () => {
     ],
   );
 });
+
+test("every module with fixed events refuses an unknown one", () => {
+  const { hs, ctl } = createHs();
+  for (const name of [
+    "application",
+    "audiodevice",
+    "bluetooth",
+    "hostinfo",
+    "power",
+    "wifi",
+  ])
+    assert.throws(
+      () => hs[name].on("didLanch", () => {}),
+      new RegExp(`hs\\.${name}\\.on\\(\\): unknown event 'didLanch'`),
+    );
+  const device = ctl.addAudioDevice({ name: "A" });
+  assert.throws(() => device.on("nope", () => {}), /unknown event 'nope'/);
+  hs.distributednotifications.on("any.name", () => {});
+});

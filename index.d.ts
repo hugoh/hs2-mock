@@ -80,6 +80,11 @@ export interface Task {
   readonly running: boolean;
   /** The HSTask, when made with `hs.task.create()`. */
   task?: Mocked;
+  /**
+   * What `runAsync()` was given, or null. A `timeout` never runs out: only
+   * `finish()` ends a task.
+   */
+  options?: Record<string, unknown> | null;
   /** Ends the task, calling its output and termination callbacks. */
   finish(result?: TaskResult): void;
 }
@@ -87,7 +92,10 @@ export interface Task {
 export interface Hotkey {
   mods: string[];
   key: string;
-  onPressed: () => void;
+  onPressed: (() => void) | null;
+  onReleased: (() => void) | null;
+  onRepeat: (() => void) | null;
+  message: string | null;
   isEnabled(): boolean;
   enable(): boolean;
   disable(): void;
@@ -233,7 +241,7 @@ export interface Controls {
   activate(bundleID: string | null): void;
   /** Each time an app was activated. */
   activations: { bundleID: string | null; allWindows: boolean }[];
-  /** Bundle IDs of the apps killed. */
+  /** Bundle IDs of the apps killed. `kill()` emits `didTerminate` once it has returned: `flush()` waits for it. */
   killed: (string | null)[];
   /** Bundle IDs passed to `hs.application.launchOrFocus()`. */
   launched: string[];
@@ -252,13 +260,16 @@ export interface Controls {
   /** Windows raised. */
   raised: Mocked[];
 
-  /** Adds an audio device, emitting `dev+`, and returns it. */
+  /**
+   * Adds an audio device, emitting `dev+`, and returns it. What a spoon changes on
+   * it emits events once the call has returned: `flush()` waits for them.
+   */
   addAudioDevice(options: AudioDeviceOptions): Mocked;
   /** Removes a device, emitting `dev-`. */
   removeAudioDevice(device: Mocked): void;
   /** Sets the default device and emits `dOut` or `dIn`. */
   setDefaultAudioDevice(direction: "output" | "input", device: Mocked): void;
-  /** Changes a device, emitting its event for `volume` or `muted`. */
+  /** Changes a device, emitting its event for `volume`, `muted` or `isInUse`. */
   updateAudioDevice(device: Mocked, changes: Record<string, unknown>): void;
   /** Number of audio listeners registered. */
   audioListeners(): number;
@@ -329,7 +340,11 @@ export interface Controls {
   /** URLs passed to `hs.urlevent.openURL()`. */
   openedURLs: string[];
 
-  /** The in-memory file system: contents by path. */
+  /**
+   * The in-memory file system: contents by path. As in Hammerspoon 2,
+   * `hs.fs.write()` fails in a folder that is not there: use `hs.fs.mkdir()`, or
+   * put a file in it.
+   */
   files: Map<string, string>;
   /** Directories made. */
   dirs: string[];

@@ -322,3 +322,108 @@ test("a one-shot timer that throws does not break advance()", async () => {
   assert.equal(later, true);
   assert.equal(ctl.timerErrors.length, 1);
 });
+
+test("fractional intervals fire as often as they fit", async () => {
+  for (const interval of [0.1, 0.15, 0.2, 0.4, 0.7]) {
+    const { hs, ctl } = createHs();
+    let count = 0;
+    hs.timer.doEvery(interval, () => count++);
+    await ctl.advance(interval * 10);
+    assert.equal(count, 10, `every ${interval} s`);
+  }
+});
+
+test("small steps add up to a timer's delay", async () => {
+  const { hs, ctl } = createHs();
+  let fired = false;
+  hs.timer.doAfter(0.3, () => {
+    fired = true;
+  });
+  await ctl.advance(0.1);
+  await ctl.advance(0.1);
+  assert.equal(fired, false);
+  await ctl.advance(0.1);
+  assert.equal(fired, true);
+});
+
+test("killing an app takes it from the front, then emits didTerminate", async () => {
+  const { hs, ctl } = createHs();
+  const app = ctl.addApp({ bundleID: "a" });
+  ctl.activate("a");
+  const quits = [];
+  hs.application.on("didTerminate", (quit) => quits.push(quit));
+  assert.equal(app.kill(), true);
+  assert.equal(hs.application.frontmost(), null);
+  assert.equal(app.isActive, false);
+  assert.deepEqual(quits, [], "the event comes after kill() has returned");
+  await ctl.flush();
+  assert.deepEqual(quits, [app]);
+  assert.equal(app.kill(), false);
+  assert.deepEqual(ctl.killed, ["a"]);
+});
+
+test("a repeating timer needs an interval, as advance() would never end", () => {
+  const { hs } = createHs();
+  for (const interval of [0, -1, Number.NaN, undefined]) {
+    assert.throws(() => hs.timer.doEvery(interval, () => {}), /interval/);
+    assert.throws(() => hs.timer.create(interval, () => {}), /interval/);
+  }
+  assert.equal(hs.timer.doAfter(0, () => {}).running(), true);
+});
+
+test("a hotkey keeps its release and repeat callbacks", () => {
+  const { hs } = createHs();
+  const [pressed, released, repeated] = [() => {}, () => {}, () => {}];
+  for (const make of [hs.hotkey.create, hs.hotkey.bind]) {
+    const hotkey = make(["cmd"], "t", pressed, released, repeated);
+    assert.equal(hotkey.onPressed, pressed);
+    assert.equal(hotkey.onReleased, released);
+    assert.equal(hotkey.onRepeat, repeated);
+    assert.equal(make(["cmd"], "t", pressed).onReleased, null);
+  }
+});
+
+test("bindHotkeys() binds release, repeat and the message", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "spoon-"));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  fs.writeFileSync(path.join(dir, "spoon.json"), JSON.stringify({ name: "T" }));
+  fs.writeFileSync(
+    path.join(dir, "init.js"),
+    `const log = [];
+    const talk = {
+      pressed: () => log.push("pressed"),
+      released: () => log.push("released"),
+      repeat: () => log.push("repeat"),
+      message: "Talk",
+    };
+    module.exports = { log, bindings: { talk, go: () => log.push("go") } };`,
+  );
+  const { hs, ctl } = createHs();
+  const spoon = loadSpoon(dir, hs);
+  spoon.bindHotkeys({
+    talk: [["cmd"], "t", true],
+    go: { mods: ["cmd"], key: "g", message: "Go" },
+  });
+  const [talk, go] = ctl.hotkeys;
+  talk.onPressed();
+  talk.onRepeat();
+  talk.onReleased();
+  assert.deepEqual(spoon.log, ["pressed", "repeat", "released"]);
+  assert.deepEqual([talk.message, go.message], ["T: Talk", "Go"]);
+  assert.equal(go.onReleased, null);
+  spoon.bindHotkeys({ go: [["cmd"], "g"] });
+  assert.equal(ctl.hotkeys[1].message, null);
+});
+
+test("apps can share a bundle ID, or have none", () => {
+  const { hs, ctl } = createHs();
+  for (const bundleID of ["a", null]) {
+    const first = ctl.addApp({ bundleID });
+    const second = ctl.addApp({ bundleID });
+    assert.equal(hs.application.fromPID(first.pid), first);
+    assert.equal(hs.application.fromPID(second.pid), second);
+    assert.equal(hs.application.matchingBundleID(bundleID), first);
+    first.kill();
+    assert.equal(hs.application.matchingBundleID(bundleID), second);
+  }
+});

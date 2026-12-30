@@ -2,7 +2,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { createHs } = require("..");
-const { declarations } = require("../lib/dts.js");
+const { declarations } = require("./dts.js");
 const { recognized } = require("../lib/ocr.js");
 
 const TYPES = path.join(__dirname, "..", "types", "hammerspoon.d.ts");

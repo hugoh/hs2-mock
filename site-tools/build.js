@@ -240,11 +240,10 @@ async function main() {
     fs.writeFileSync(path.join(source, "badges.css"), BADGES);
     fs.writeFileSync(path.join(source, "coverage.css"), COVERAGE_CSS);
     fs.writeFileSync(path.join(work, "zensical.toml"), CONFIG);
-    execFileSync(
-      "uvx",
-      ["--from", "zensical>=0.1.6", "zensical", "build", "--clean", "--strict"],
-      { cwd: work, stdio: "inherit" },
-    );
+    execFileSync("zensical", ["build", "--clean", "--strict"], {
+      cwd: work,
+      stdio: "inherit",
+    });
     const site = path.join(ROOT, "site");
     fs.rmSync(site, { recursive: true, force: true });
     fs.cpSync(path.join(work, "site"), site, { recursive: true });

@@ -172,3 +172,45 @@ test("menu bar items can be created hidden, hidden and shown", () => {
   assert.equal(shown.isVisible(), false);
   assert.equal(first.visible, false);
 });
+
+test("notifications have their own identifiers, sent or not", () => {
+  const { hs, ctl } = createHs();
+  const first = hs.notify.create({ title: "1" });
+  const second = hs.notify.create({ title: "2" });
+  assert.notEqual(first.identifier, second.identifier);
+  const clicked = [];
+  hs.notify.show("3", "", (r) => clicked.push(r.notificationId));
+  ctl.notifications[0].click();
+  assert.ok(![first.identifier, second.identifier].includes(clicked[0]));
+});
+
+test("a dialog can be shown again from its own button", () => {
+  const { hs, ctl } = createHs();
+  const dialog = hs.ui.dialog("Again?").onButton(() => dialog.show());
+  dialog.show();
+  ctl.dialogs[0].press("OK");
+  assert.equal(ctl.dialogs[0].open, true);
+});
+
+test("runAsync() keeps its options, and streams output to onOutput", async () => {
+  const { hs, ctl } = createHs();
+  const seen = [];
+  const options = {
+    environment: { LC_ALL: "C" },
+    timeout: 5,
+    onOutput: (stream, data) => seen.push([stream, data]),
+  };
+  const done = hs.task.runAsync("/bin/a", [], options);
+  hs.task.runAsync("/bin/b", []);
+  const [first, second] = ctl.tasks;
+  assert.equal(first.options, options);
+  assert.deepEqual(first.environment, { LC_ALL: "C" });
+  assert.deepEqual([second.options, second.environment], [null, null]);
+  first.finish({ stdout: ["a", "b"], stderr: "c" });
+  assert.equal((await done).stdout, "ab");
+  assert.deepEqual(seen, [
+    ["stdout", "a"],
+    ["stdout", "b"],
+    ["stderr", "c"],
+  ]);
+});

@@ -85,16 +85,16 @@ function createHs() {
       application,
       audiodevice,
       ax,
+      bluetooth,
+      chooser,
       dialog,
       distributed,
+      eventtap,
       fs,
+      hostinfo,
       hotkey,
+      http,
       image,
-    ].map((m) => m.ctl),
-  );
-  merge(
-    ctl,
-    ...[
       menubar,
       notify,
       ocr,
@@ -103,16 +103,10 @@ function createHs() {
       task,
       timer,
       ui,
+      userdefaults,
       wifi,
       window,
     ].map((m) => m.ctl),
-  );
-
-  merge(
-    ctl,
-    ...[bluetooth, chooser, eventtap, hostinfo, http, userdefaults].map(
-      (m) => m.ctl,
-    ),
   );
 
   const modules = {

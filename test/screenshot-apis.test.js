@@ -85,3 +85,66 @@ test("runAsync() passes on what the task wrote to stderr", async () => {
     reason: "exit",
   });
 });
+
+test("folders are deleted and moved with what is inside them", () => {
+  const { hs, ctl } = createHs();
+  hs.fs.mkdir("/a");
+  hs.fs.mkdir("/a");
+  hs.fs.mkdir("/a/sub");
+  hs.fs.mkdir("/ab");
+  assert.deepEqual(ctl.dirs, ["/a", "/a/sub", "/ab"]);
+  ctl.files.set("/a/sub/f", "1");
+  ctl.files.set("/ab/f", "2");
+
+  assert.equal(hs.fs.move("/a", "/ab"), false, "the destination exists");
+  assert.equal(hs.fs.move("/a", "/a/sub/inside"), false);
+  assert.equal(hs.fs.move("/a", "/b"), true);
+  assert.deepEqual(ctl.dirs, ["/ab", "/b", "/b/sub"]);
+  assert.deepEqual(
+    [...ctl.files],
+    [
+      ["/ab/f", "2"],
+      ["/b/sub/f", "1"],
+    ],
+  );
+
+  assert.equal(hs.fs.deletePath("/b"), true);
+  assert.equal(hs.fs.exists("/b"), false);
+  assert.deepEqual(ctl.dirs, ["/ab"]);
+  assert.deepEqual([...ctl.files.keys()], ["/ab/f"]);
+  assert.equal(hs.fs.deletePath("/b"), false);
+});
+
+test("a folder exists once a file is in it", () => {
+  const { hs, ctl } = createHs();
+  ctl.files.set("/a/b/c", "1");
+  assert.equal(hs.fs.exists("/a/b"), true);
+  assert.equal(hs.fs.exists("/a/bc"), false);
+  assert.equal(hs.fs.deletePath("/a"), true);
+  assert.equal(ctl.files.size, 0);
+});
+
+test("read() takes an offset and a length in bytes, 0 being all", () => {
+  const { hs, ctl } = createHs();
+  ctl.files.set("/f", "é-abcdef");
+  assert.equal(hs.fs.read("/f"), "é-abcdef");
+  assert.equal(hs.fs.read("/f", 0, 0), "é-abcdef");
+  assert.equal(hs.fs.read("/f", 3), "abcdef");
+  assert.equal(hs.fs.read("/f", 3, 2), "ab");
+  assert.equal(hs.fs.read("/f", 0, 2), "é");
+});
+
+test("write() needs the folder to be there", () => {
+  const { hs, ctl } = createHs();
+  assert.equal(hs.fs.write("/a/b/f", "1"), false);
+  assert.equal(ctl.files.size, 0);
+  hs.fs.mkdir("/a/b");
+  assert.equal(hs.fs.write("/a/b/f", "1"), true);
+  assert.equal(hs.fs.write("/a/f", "1"), true, "mkdir() made its parents");
+  ctl.files.set("/seeded/f", "1");
+  assert.equal(hs.fs.write("/seeded/g", "1"), true);
+  for (const dir of ["", ctl.home, "~", "/tmp", "/private/tmp"])
+    assert.equal(hs.fs.write(`${dir}/f`, "1"), true, `${dir}/f`);
+  assert.equal(hs.fs.write(`${hs.fs.tempDirectory()}f`, "1"), true);
+  assert.equal(hs.fs.write(`${ctl.home}/new/f`, "1"), false);
+});
